@@ -50,3 +50,6 @@ backend/test_conversions/
 # OS
 .DS_Store
 Thumbs.db
+
+# Archives
+*.zip

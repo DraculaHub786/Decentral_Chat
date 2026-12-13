@@ -1,3 +1,4 @@
+const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}><use href="#i-${n}"/></svg>`;window.uiIcon=uiIcon;
         function detectAPIURL() {
             // Check if running on GitHub Codespaces or VS Code port forwarding
             if (window.location.hostname.includes('github.dev') ||
@@ -39,13 +40,13 @@
             document.body.setAttribute('data-theme', theme);
 
             const isDark = theme === 'dark';
-            const icon = isDark ? '🌙' : '☀️';
+            const icon = uiIcon(isDark ? 'sun' : 'moon');
 
             const themeIcon = document.getElementById('themeIcon');
-            if (themeIcon) themeIcon.textContent = icon;
+            if (themeIcon) themeIcon.innerHTML = icon;
 
             const loginThemeIcon = document.getElementById('loginThemeIcon');
-            if (loginThemeIcon) loginThemeIcon.textContent = icon;
+            if (loginThemeIcon) loginThemeIcon.innerHTML = icon;
 
             const themeToggleBtn = document.getElementById('themeToggleBtn');
             if (themeToggleBtn) {
@@ -521,13 +522,14 @@
         // ✅ FIXED: Toggle auth mode without breaking handlers
         function toggleAuth() {
             isLoginMode = !isLoginMode;
-            document.getElementById('authTitle').textContent = isLoginMode ? 'Welcome Back' : 'Create Account';
-            document.getElementById('authBtnText').textContent = isLoginMode ? 'Sign In' : 'Sign Up';
+            document.getElementById('authTitle').textContent = isLoginMode ? 'Welcome back' : 'Create your account';
+ document.getElementById('authSubtitle').textContent = isLoginMode ? 'Sign in to continue' : 'Takes under a minute';
+            document.getElementById('authBtnText').textContent = isLoginMode ? 'Sign in' : 'Create account';
 
             // Update toggle text
             const toggleText = document.getElementById('toggleText');
             toggleText.innerHTML = isLoginMode
-                ? 'Don\'t have an account? <a id="toggleLink">Sign up</a>'
+                ? 'New here? <a id="toggleLink">Create an account</a>'
                 : 'Already have an account? <a id="toggleLink">Sign in</a>';
 
             // Show/hide fields
@@ -541,30 +543,56 @@
             }
         }
 
+        function togglePasswordVisibility() {
+            const input = document.getElementById('password');
+            const btn = document.getElementById('togglePasswordBtn');
+            if (!input || !btn) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.innerHTML = uiIcon(show ? 'eyeoff' : 'eye');
+            btn.title = show ? 'Hide password' : 'Show password';
+            btn.setAttribute('aria-label', btn.title);
+        }
+        window.togglePasswordVisibility = togglePasswordVisibility;
+
         function setAuthLoading(loading) {
             const btn = document.getElementById('authSubmitBtn');
             const text = document.getElementById('authBtnText');
             const loader = document.getElementById('authBtnLoading');
 
             if (btn) {
-                btn.style.opacity = loading ? '0.6' : '1';
+                btn.disabled = !!loading;
+                btn.style.opacity = loading ? '0.85' : '1';
                 btn.style.cursor = loading ? 'not-allowed' : 'pointer';
                 if (!loading) {
                     btn.dataset.submitting = 'false';
                 }
             }
 
-            if (text) text.style.display = loading ? 'none' : 'inline';
+            if (text) {
+                text.style.display = 'inline';
+                if (loading) {
+                    text.textContent = isLoginMode ? 'Signing in...' : 'Creating account...';
+                } else {
+                    text.textContent = isLoginMode ? 'Sign in' : 'Create account';
+                }
+            }
             if (loader) loader.style.display = loading ? 'inline-block' : 'none';
         }
         function showError(message) {
         console.error('Error:', message);
-        // Show in UI login error div (if visible)
+        // Show in UI login error div (if login screen is visible)
         const errorEl = document.getElementById('errorMessage');
-        if (errorEl && errorEl.offsetParent !== null) {
-            errorEl.textContent = message;
-            errorEl.style.display = 'block';
-            setTimeout(() => errorEl.style.display = 'none', 5000);
+        const loginScreen = document.getElementById('loginScreen');
+        if (errorEl && loginScreen && loginScreen.style.display !== 'none') {
+            errorEl.innerHTML = `${uiIcon('x', 17)}<span>${escapeHtml(message)}</span>`;
+            errorEl.style.display = 'flex';
+            const u = document.getElementById('username');
+            const p = document.getElementById('password');
+            if (u) u.classList.add('input-error');
+            if (p && /password|credential|wrong|invalid/i.test(message)) p.classList.add('input-error');
+            clearTimeout(errorEl._hideTimer);
+            errorEl._hideTimer = setTimeout(() => { errorEl.style.display = 'none'; }, 6000);
         }
         // ALWAYS show toast notification (works on all screens)
         if (typeof showToast === 'function') showToast(message, 'error');
@@ -576,14 +604,20 @@
 
         function showSuccess(message) {
             const successEl = document.getElementById('successMessage');
-            successEl.textContent = message;
-            successEl.style.display = 'block';
+            successEl.innerHTML = `${uiIcon('check', 17)}<span>${escapeHtml(message)}</span>`;
+            successEl.style.display = 'flex';
             setTimeout(() => successEl.style.display = 'none', 3000);
         }
 
         function hideMessages() {
-            document.getElementById('errorMessage').style.display = 'none';
-            document.getElementById('successMessage').style.display = 'none';
+            const errorEl = document.getElementById('errorMessage');
+            const successEl = document.getElementById('successMessage');
+            if (errorEl) errorEl.style.display = 'none';
+            if (successEl) successEl.style.display = 'none';
+            ['username', 'password', 'email', 'phone'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('input-error');
+            });
         }
 
         // ===========================================================
@@ -1008,14 +1042,37 @@
             }
         };
 
+        function setSplashStep(stepId, state) {
+            const el = document.getElementById(stepId);
+            if (!el) return;
+            el.classList.remove('pending', 'active', 'done');
+            el.classList.add(state);
+            const iconEl = el.querySelector('.splash-step-icon');
+            if (iconEl) {
+                iconEl.innerHTML = state === 'done' ? uiIcon('check', 13) : '';
+            }
+        }
+
         async function showChatInterface() {
             console.log('🎨 Showing chat interface...');
 
             // CRITICAL: Clear logout flag
             window.isLoggingOut = false;
 
+            const isFirstRunEncryption = !localStorage.getItem('e2e_private_key') || !localStorage.getItem('e2e_public_key');
+            const splashEl = document.getElementById('encryptionSplash');
+
             document.getElementById('loginScreen').style.display = 'none';
-            document.getElementById('chatInterface').style.display = 'block';
+
+            if (isFirstRunEncryption && splashEl) {
+                setSplashStep('splashStepKeys', 'active');
+                setSplashStep('splashStepSession', 'pending');
+                setSplashStep('splashStepSync', 'pending');
+                splashEl.classList.remove('hiding');
+                splashEl.style.display = 'flex';
+            } else {
+                document.getElementById('chatInterface').style.display = 'block';
+            }
 
             document.getElementById('currentUsername').textContent = currentUser.username;
             document.getElementById('userRole').textContent = currentUser.role === 'admin' ? '👑 Admin' : 'User';
@@ -1038,9 +1095,17 @@
 
             // 🔒 Initialize E2E encryption engine
             const encReady = await CryptoEngine.init();
+            if (isFirstRunEncryption && splashEl) {
+                setSplashStep('splashStepKeys', 'done');
+                setSplashStep('splashStepSession', 'active');
+            }
             if (encReady) {
                 await CryptoEngine.uploadPublicKey();
                 console.log('🔒 E2E encryption ready');
+            }
+            if (isFirstRunEncryption && splashEl) {
+                setSplashStep('splashStepSession', 'done');
+                setSplashStep('splashStepSync', 'active');
             }
 
             // ✅ CRITICAL FIX: Load chats BEFORE connecting WebSocket
@@ -1049,6 +1114,14 @@
 
             console.log('💬 Loading chats...');
             await loadChats();
+
+            if (isFirstRunEncryption && splashEl) {
+                setSplashStep('splashStepSync', 'done');
+                await new Promise(resolve => setTimeout(resolve, 320));
+                document.getElementById('chatInterface').style.display = 'block';
+                splashEl.classList.add('hiding');
+                setTimeout(() => { splashEl.style.display = 'none'; }, 360);
+            }
 
             console.log('🔌 Connecting WebSocket...');
             if (window.innerWidth <= 768) {
@@ -1109,9 +1182,10 @@
 
                 // ✅ CRITICAL FIX: Reset the form mode to login
                 isLoginMode = true;
-                document.getElementById('authTitle').textContent = 'Welcome Back';
-                document.getElementById('authBtnText').textContent = 'Sign In';
-                document.getElementById('toggleText').innerHTML = 'Don\'t have an account? <a id="toggleLink">Sign up</a>';
+                document.getElementById('authTitle').textContent = 'Welcome back';
+ if (document.getElementById('authSubtitle')) document.getElementById('authSubtitle').textContent = 'Sign in to continue';
+                document.getElementById('authBtnText').textContent = 'Sign in';
+                document.getElementById('toggleText').innerHTML = 'New here? <a id="toggleLink">Create an account</a>';
                 document.getElementById('emailGroup').style.display = 'none';
                 document.getElementById('phoneGroup').style.display = 'none';
 
@@ -1119,6 +1193,24 @@
                 document.getElementById('toggleLink').addEventListener('click', toggleAuth);
 
                 // Reset UI
+                const splashEl = document.getElementById('encryptionSplash');
+                if (splashEl) splashEl.style.display = 'none';
+                const offlineBanner = document.getElementById('offlineBanner');
+                if (offlineBanner) offlineBanner.style.display = 'none';
+                document.body.classList.remove('in-active-chat');
+                if (typeof switchNavSection === 'function') {
+                    window.currentNavSection = 'chats';
+                    const contactDetail = document.getElementById('contactDetailView');
+                    const callDetail = document.getElementById('callDetailView');
+                    if (contactDetail) contactDetail.style.display = 'none';
+                    if (callDetail) callDetail.style.display = 'none';
+                    const chatsPanel = document.getElementById('chatsSidebarPanel');
+                    const contactsPanel = document.getElementById('contactsSidebarPanel');
+                    const callsPanel = document.getElementById('callsSidebarPanel');
+                    if (chatsPanel) chatsPanel.style.display = 'flex';
+                    if (contactsPanel) contactsPanel.style.display = 'none';
+                    if (callsPanel) callsPanel.style.display = 'none';
+                }
                 document.getElementById('chatInterface').style.display = 'none';
                 document.getElementById('loginScreen').style.display = 'flex';
 
@@ -1454,39 +1546,83 @@
             }
         }
 
+        function retryWebSocketConnection() {
+            wsReconnectAttempts = 0;
+            updateConnectionStatus(false, false);
+            connectWebSocket();
+        }
+        window.retryWebSocketConnection = retryWebSocketConnection;
+
         function updateConnectionStatus(connected, maxAttemptsReached = false) {
             const statusEl = document.getElementById('connectionStatus');
             const iconEl = document.getElementById('statusIcon');
             const textEl = document.getElementById('statusText');
+            const bannerEl = document.getElementById('offlineBanner');
+            const bannerText = document.getElementById('offlineBannerText');
+            const retryBtn = document.getElementById('offlineRetryBtn');
+            const activeChatEl = document.getElementById('activeChat');
+            const inChatView = activeChatEl && activeChatEl.style.display !== 'none';
+
+            if (!navigator.onLine) {
+                connected = false;
+            }
 
             if (connected) {
-                statusEl.className = 'connection-status connected';
-                iconEl.textContent = '●';
-                textEl.textContent = 'Connected';
-                setTimeout(() => statusEl.style.display = 'none', 3000);
-                // Remove click handler
-                statusEl.onclick = null;
-                statusEl.style.cursor = 'default';
-            } else if (maxAttemptsReached) {
-                statusEl.className = 'connection-status disconnected';
-                iconEl.textContent = '⚠';
-                textEl.textContent = 'Connection Failed - Click to Retry';
-                statusEl.style.display = 'flex';
-                statusEl.style.cursor = 'pointer';
-                // Add click handler to retry connection
-                statusEl.onclick = () => {
-                    wsReconnectAttempts = 0; // Reset attempts
-                    connectWebSocket();
-                };
+                if (bannerEl) {
+                    bannerEl.style.display = 'none';
+                    bannerEl.classList.remove('reconnecting');
+                }
+                if (statusEl) {
+                    statusEl.className = 'connection-status connected';
+                    if (iconEl) iconEl.textContent = '●';
+                    if (textEl) textEl.textContent = 'Connected';
+                    setTimeout(() => { statusEl.style.display = 'none'; }, 3000);
+                    statusEl.onclick = null;
+                    statusEl.style.cursor = 'default';
+                }
             } else {
-                statusEl.className = 'connection-status disconnected';
-                iconEl.textContent = '●';
-                textEl.textContent = 'Disconnected - Reconnecting...';
-                statusEl.style.display = 'flex';
-                statusEl.style.cursor = 'default';
-                statusEl.onclick = null;
+                if (bannerEl) {
+                    bannerEl.style.display = 'flex';
+                    bannerEl.classList.toggle('reconnecting', !maxAttemptsReached && navigator.onLine);
+                    if (bannerText) {
+                        bannerText.textContent = !navigator.onLine
+                            ? "You're offline · messages send when you're back online"
+                            : (maxAttemptsReached
+                                ? "Connection lost · messages send when you're back online"
+                                : "Reconnecting... messages send when you're back online");
+                    }
+                    if (retryBtn) {
+                        retryBtn.style.display = maxAttemptsReached ? 'inline-flex' : 'none';
+                    }
+                }
+                if (statusEl) {
+                    if (inChatView) {
+                        statusEl.style.display = 'none';
+                    } else if (maxAttemptsReached) {
+                        statusEl.className = 'connection-status disconnected';
+                        if (iconEl) iconEl.textContent = '⚠';
+                        if (textEl) textEl.textContent = 'Connection Failed - Click to Retry';
+                        statusEl.style.display = 'flex';
+                        statusEl.style.cursor = 'pointer';
+                        statusEl.onclick = retryWebSocketConnection;
+                    } else {
+                        statusEl.className = 'connection-status disconnected';
+                        if (iconEl) iconEl.textContent = '●';
+                        if (textEl) textEl.textContent = !navigator.onLine ? 'Offline' : 'Disconnected - Reconnecting...';
+                        statusEl.style.display = 'flex';
+                        statusEl.style.cursor = 'default';
+                        statusEl.onclick = null;
+                    }
+                }
             }
         }
+
+        window.addEventListener('offline', () => updateConnectionStatus(false, false));
+        window.addEventListener('online', () => {
+            if (authToken && !window.isLoggingOut) {
+                retryWebSocketConnection();
+            }
+        });
 
         setInterval(() => {
             if (ws && ws.readyState === WebSocket.OPEN) {
@@ -1542,6 +1678,9 @@
                     document.getElementById('contactSearchInput').value = '';
                     await loadContacts();
                     await loadChats();
+                    if (window.currentNavSection === 'contacts' && typeof renderContactsPage === 'function') {
+                        await renderContactsPage();
+                    }
                 } else {
                     alert(data.error || 'Failed to add contact');
                 }
@@ -1556,7 +1695,8 @@
 
             console.log('🔍 Searching for:', query);
 
-            const chatItems = document.querySelectorAll('.contact-item');
+            const chatsList = document.getElementById('contactsList');
+            const chatItems = chatsList ? chatsList.querySelectorAll('.contact-item') : [];
 
             console.log('📋 Found', chatItems.length, 'chat items');
 
@@ -1565,6 +1705,8 @@
                 chatItems.forEach(item => {
                     item.style.display = 'flex';
                 });
+                const existingNoResults = document.getElementById('noSearchResults');
+                if (existingNoResults) existingNoResults.remove();
                 return;
             }
 
@@ -1603,13 +1745,14 @@
 
                 const noResults = document.createElement('div');
                 noResults.id = 'noSearchResults';
-                noResults.style.cssText = 'padding: 40px 20px; text-align: center; color: #888;';
+                noResults.className = 'empty-list-state';
                 noResults.innerHTML = `
-                    <p style="font-size: 40px; margin-bottom: 10px;">🔍</p>
-                    <p>No chats found for "${query}"</p>
+                    <div class="empty-list-badge">${uiIcon('search', 22)}</div>
+                    <h4>No matches for “${escapeHtml(query)}”</h4>
+                    <p>Check the spelling or search a different name.</p>
                 `;
 
-                document.getElementById('contactsList').appendChild(noResults);
+                if (chatsList) chatsList.appendChild(noResults);
             } else {
                 const existingNoResults = document.getElementById('noSearchResults');
                 if (existingNoResults) {
@@ -1683,13 +1826,13 @@
                         `;
 
                         contactEl.onmouseover = function () {
-                            this.style.background = 'rgba(218,165,32,0.1)';
-                            this.style.borderColor = 'rgba(218,165,32,0.4)';
+                            this.style.background = 'rgba(242,168,94,0.1)';
+                            this.style.borderColor = 'rgba(242,168,94,0.4)';
                         };
 
                         contactEl.onmouseout = function () {
                             this.style.background = 'rgba(0,0,0,0.4)';
-                            this.style.borderColor = 'rgba(218,165,32,0.2)';
+                            this.style.borderColor = 'rgba(242,168,94,0.2)';
                         };
 
                         container.appendChild(contactEl);
@@ -1736,6 +1879,9 @@
 
                     // Reload the contacts manager to show updated list
                     await openContactsManager();
+                    if (window.currentNavSection === 'contacts' && typeof renderContactsPage === 'function') {
+                        await renderContactsPage();
+                    }
 
                     showNotification('Success', 'Contact removed');
                 } else {
@@ -1944,7 +2090,7 @@
                         : `${API_URL}${chat.avatar_url.startsWith('/') ? '' : '/'}${chat.avatar_url}`);
                 avatarContent = `<img src="${avatarUrl}" alt="${(chat.name || 'Chat').replace(/"/g, '&quot;')}" onerror="this.parentElement.innerHTML='${((chat.name || '?')[0] || '?').toUpperCase()}'">`;
             } else {
-                avatarContent = chat.name ? chat.name[0].toUpperCase() : (chat.type === 'group' ? '👥' : '?');
+                avatarContent = chat.name ? chat.name[0].toUpperCase() : (chat.type === 'group' ? uiIcon('users') : '?');
             }
 
             let formattedLastMessage = '';
@@ -1989,10 +2135,11 @@
 
             if (chatSource.length === 0) {
                 container.innerHTML = `
-                    <div style="padding: 40px 20px; text-align: center; color: var(--text-muted);">
-                        <p style="font-size: 40px; margin-bottom: 10px;">💬</p>
-                        <p style="font-size: 15px; font-weight: 600; color: var(--text-primary);">No chats yet</p>
-                        <p style="font-size: 12.5px; margin-top: 5px;">Add a contact to start chatting</p>
+                    <div class="empty-list-state">
+                        <div class="empty-list-badge">${uiIcon('chat', 22)}</div>
+                        <h4>No chats yet</h4>
+                        <p>Add a contact to start your first private conversation.</p>
+                        <button type="button" class="btn-primary" onclick="openAddContact()">${uiIcon('uplus', 16)} Add contact</button>
                     </div>
                 `;
                 return;
@@ -2519,8 +2666,8 @@
 
             if (!messages || messages.length === 0) {
                 container.innerHTML = `
-                    <div style="text-align: center; color: #888; padding: 40px;">
-                        <p style="font-size: 40px; margin-bottom: 10px;">💬</p>
+                    <div class="no-messages" style="text-align: center; color: var(--text-muted); padding: 40px;">
+                        <p style="margin-bottom:10px;color:var(--ink)">${uiIcon('chat',34)}</p>
                         <p>No messages yet</p>
                         <p style="font-size: 12px; margin-top: 5px;">Start the conversation!</p>
                     </div>
@@ -2589,21 +2736,9 @@
                     : '[Media]';
 
                 replyHtml = `
-                    <div class="message-reply-reference" onclick="jumpToMessage('${replyData.id}')" style="
-                        background: rgba(218, 165, 32, 0.1);
-                        border-left: 3px solid #DAA520;
-                        padding: 8px 12px;
-                        margin-bottom: 8px;
-                        border-radius: 6px;
-                        cursor: pointer;
-                        transition: background 0.2s;
-                    " onmouseover="this.style.background='rgba(218, 165, 32, 0.15)'" onmouseout="this.style.background='rgba(218, 165, 32, 0.1)'">
-                        <div style="font-size: 11px; color: #DAA520; font-weight: 700; margin-bottom: 3px;">
-                            ${escapeHtml(replyData.sender?.username || 'User')}
-                        </div>
-                        <div style="font-size: 13px; color: #aaa; opacity: 0.9;">
-                            ${escapeHtml(replyText)}
-                        </div>
+                    <div class="message-reply-reference" onclick="jumpToMessage('${replyData.id}')">
+                        <span class="reply-name">${escapeHtml(replyData.sender?.username || 'User')}</span>
+                        <div class="reply-text">${escapeHtml(replyText)}</div>
                     </div>
                 `;
             }
@@ -2667,7 +2802,7 @@
 
                         attachmentsHtml += `
                             <div class="voice-message">
-                                <button class="voice-play-btn" onclick="toggleAudioPlayback('${audioId}')">▶️</button>
+                                <button class="voice-play-btn" onclick="toggleAudioPlayback('${audioId}')">${uiIcon('play')}</button>
                                 <div class="voice-waveform">
                                     <div class="voice-progress" id="progress_${audioId}" style="width: 0%"></div>
                                 </div>
@@ -2680,13 +2815,13 @@
                             </div>
                         `;
                     } else {
-                        let icon = '📄';
-                        if (att.type === 'audio') icon = '🎵';
-                        else if (att.filename?.endsWith('.pdf')) icon = '📕';
-                        else if (att.filename?.endsWith('.zip') || att.filename?.endsWith('.rar')) icon = '📦';
-                        else if (att.filename?.endsWith('.doc') || att.filename?.endsWith('.docx')) icon = '📘';
-                        else if (att.filename?.endsWith('.xls') || att.filename?.endsWith('.xlsx')) icon = '📗';
-                        else if (att.type === 'archive') icon = '📦';
+                        let icon = uiIcon('file');
+                        if (att.type === 'audio') icon = uiIcon('audio');
+                        else if (att.filename?.endsWith('.pdf')) icon = uiIcon('file');
+                        else if (att.filename?.endsWith('.zip') || att.filename?.endsWith('.rar')) icon = uiIcon('archive');
+                        else if (att.filename?.endsWith('.doc') || att.filename?.endsWith('.docx')) icon = uiIcon('file');
+                        else if (att.filename?.endsWith('.xls') || att.filename?.endsWith('.xlsx')) icon = uiIcon('file');
+                        else if (att.type === 'archive') icon = uiIcon('archive');
 
                         const rawFileUrl = mediaUrlFor(att.url);
                         const fileUrl = rawFileUrl.startsWith('http') ? rawFileUrl : `${window.location.origin}${rawFileUrl}`;
@@ -2697,14 +2832,14 @@
 
                         attachmentsHtml += `
                             <div class="message-attachment" style="cursor:pointer;">
-                                <div class="attachment-icon">${_isEnc ? '🔒' : icon}</div>
+                                <div class="attachment-icon">${_isEnc ? uiIcon('lock') : icon}</div>
                                 <div class="attachment-info" style="min-width:0;flex:1;overflow:hidden;">
                                     <div class="attachment-name" title="${escapeHtml(att.filename || 'File')}">${escapeHtml(att.filename || 'File')}</div>
                                     <div class="attachment-size">${fileSize}${_isEnc ? ' · Encrypted' : ''}</div>
                                 </div>
                                 ${_isEnc
-                                ? `<button class="attachment-action-btn decrypt-btn" data-file-url="${escapeHtml(fileUrl)}" data-filename="${escapeHtml(att.filename || 'file')}" data-att-id="${escapeHtml(att.id)}" onclick="decryptAndDownload(this.dataset.fileUrl, this.dataset.filename, this.dataset.attId)">🔓 Decrypt</button>`
-                                : `<button class="attachment-action-btn download-btn" data-file-url="${escapeHtml(fileUrl)}" onclick="window.open(this.dataset.fileUrl,'_blank')">⬇ Download</button>`
+                                ? `<button class="attachment-action-btn decrypt-btn" data-file-url="${escapeHtml(fileUrl)}" data-filename="${escapeHtml(att.filename || 'file')}" data-att-id="${escapeHtml(att.id)}" onclick="decryptAndDownload(this.dataset.fileUrl, this.dataset.filename, this.dataset.attId)">${uiIcon('unlock')} Decrypt</button>`
+                                : `<button class="attachment-action-btn download-btn" data-file-url="${escapeHtml(fileUrl)}" onclick="window.open(this.dataset.fileUrl,'_blank')">${uiIcon('down')} Download</button>`
                             }
                             </div>
                         `;
@@ -2730,14 +2865,15 @@
                 <div class="message-avatar">${avatarContent}</div>
                 <div class="message-content">
                     <div class="message-bubble">
+                        ${(!isSent && activeChat && activeChat.type === 'group' && senderName) ? `<span class="message-sender">${escapeHtml(senderName)}</span>` : ''}
                         ${replyHtml}
                         ${hasRawContent ? `<div class="message-text" id="${_msgId}" style="${needsDecryption ? 'color:#aaa;font-style:italic;' : ''}">${needsDecryption ? '🔐 Decrypting...' : _displayText}</div>` : ''}
                         ${attachmentsHtml}
                         <div class="message-info">
                             <span>${time}</span>
                             ${isEncryptedFlag ? '<span class="encryption-badge" title="End-to-end encrypted">🔒</span>' : ''}
-                            ${message.edited ? '<span title="Edited">✏️</span>' : ''}
-                            ${isSent ? '<span class="message-status">✓✓</span>' : ''}
+                            ${message.edited ? '<span class="msg-edited" title="Edited">edited</span>' : ''}
+                            ${isSent ? `<span class="message-status">${uiIcon('dcheck')}</span>` : ''}
                         </div>
                     </div>
                 </div>
@@ -2888,8 +3024,8 @@
                     const messageEl = document.querySelector(`[data-message-id="${msgId}"]`);
                     if (messageEl) {
                         const checkmark = messageEl.querySelector('.message-info span:last-child');
-                        if (checkmark && checkmark.textContent === '✓✓') {
-                            checkmark.style.color = '#4CAF50';
+                        if (checkmark && checkmark.classList.contains('message-status')) {
+ checkmark.classList.add('read');
                         }
                     }
                 });
@@ -3954,7 +4090,7 @@
             } else {
                 const icon = document.createElement('div');
                 icon.className = 'file-icon';
-                icon.textContent = getFileIcon(ext);
+                icon.innerHTML = uiIcon('file', 28);
                 icon.style.fontSize = '36px';
                 item.appendChild(icon);
             }
@@ -4148,15 +4284,15 @@
         }
 
         function showFileIconPreview(previewItem, file) {
-            let icon = '📄';
+            let icon = uiIcon('file');
             const ftype = (file.type || file.mime || file.fileType || '').toLowerCase();
             const fname = (file.name || '').toLowerCase();
 
-            if (ftype.startsWith('audio/') || fname.endsWith('.mp3') || fname.endsWith('.wav') || fname.endsWith('.ogg') || fname.endsWith('.m4a') || fname.endsWith('.aac')) icon = '🎵';
-            else if (ftype.includes('pdf') || fname.endsWith('.pdf')) icon = '📕';
-            else if (ftype.includes('zip') || ftype.includes('rar') || fname.endsWith('.zip') || fname.endsWith('.rar') || fname.endsWith('.7z') || fname.endsWith('.tar') || fname.endsWith('.gz')) icon = '📦';
-            else if (ftype.includes('word') || ftype.includes('document') || fname.endsWith('.doc') || fname.endsWith('.docx')) icon = '📘';
-            else if (ftype.includes('sheet') || ftype.includes('excel') || fname.endsWith('.xls') || fname.endsWith('.xlsx') || fname.endsWith('.csv')) icon = '📗';
+            if (ftype.startsWith('audio/') || fname.endsWith('.mp3') || fname.endsWith('.wav') || fname.endsWith('.ogg') || fname.endsWith('.m4a') || fname.endsWith('.aac')) icon = uiIcon('audio');
+            else if (ftype.includes('pdf') || fname.endsWith('.pdf')) icon = uiIcon('file');
+            else if (ftype.includes('zip') || ftype.includes('rar') || fname.endsWith('.zip') || fname.endsWith('.rar') || fname.endsWith('.7z') || fname.endsWith('.tar') || fname.endsWith('.gz')) icon = uiIcon('archive');
+            else if (ftype.includes('word') || ftype.includes('document') || fname.endsWith('.doc') || fname.endsWith('.docx')) icon = uiIcon('file');
+            else if (ftype.includes('sheet') || ftype.includes('excel') || fname.endsWith('.xls') || fname.endsWith('.xlsx') || fname.endsWith('.csv')) icon = uiIcon('file');
             else if (ftype.includes('presentation') || ftype.includes('powerpoint') || fname.endsWith('.ppt') || fname.endsWith('.pptx')) icon = '📊';
 
             const displayName = file.name.length > 12 ? file.name.substring(0, 10) + '...' : file.name;
@@ -4533,7 +4669,7 @@
                     if (id !== audioId && activeAudios[id]) {
                         activeAudios[id].pause();
                         const otherBtn = document.querySelector(`#${id}`)?.parentElement?.querySelector('.voice-play-btn');
-                        if (otherBtn) otherBtn.textContent = '▶️';
+                        if (otherBtn) otherBtn.innerHTML = uiIcon('play');
                     }
                 });
 
@@ -4543,7 +4679,7 @@
                 audio.play()
                     .then(() => {
                         console.log('✅ Playing audio');
-                        playBtn.textContent = '⏸️';
+                        playBtn.innerHTML = uiIcon('pause');
                         activeAudios[audioId] = audio;
                     })
                     .catch(err => {
@@ -4565,7 +4701,7 @@
 
                 // Handle end
                 audio.onended = () => {
-                    playBtn.textContent = '▶️';
+                    playBtn.innerHTML = uiIcon('play');
                     progressBar.style.width = '0%';
                     delete activeAudios[audioId];
                 };
@@ -4579,7 +4715,7 @@
 
             } else {
                 audio.pause();
-                playBtn.textContent = '▶️';
+                playBtn.innerHTML = uiIcon('play');
                 delete activeAudios[audioId];
             }
         }
@@ -4614,7 +4750,7 @@
 
             if (countryCode && phone) {
                 display.textContent = `Full number: ${countryCode} ${phone}`;
-                display.style.color = '#DAA520';
+                display.style.color = 'var(--accent-amber)';
             } else {
                 display.textContent = '';
             }
@@ -4622,21 +4758,28 @@
 
         // ========== WebRTC Calling ==========
 
-        async function initiateCall(callType) {
-            if (!activeChat) {
-                alert('Please select a chat first');
-                return;
+        async function initiateCall(callType, targetUser = null) {
+            let recipientId = targetUser?.id || null;
+            let recipientName = targetUser?.username || null;
+
+            if (!recipientId) {
+                if (!activeChat) {
+                    alert('Please select a chat first');
+                    return;
+                }
+
+                // Get recipient
+                if (!activeChat.other_user_id && activeChat.type === 'direct') {
+                    const members = await getActiveChatMembers();
+                    activeChat.other_user_id = members.find(m => m !== currentUser.id);
+                }
+                recipientId = activeChat.other_user_id;
+                recipientName = activeChat.name;
             }
 
             console.log('📞 === CALL INITIATION (WITH BLOCKING CHECK) ===');
 
-            // Get recipient
-            if (!activeChat.other_user_id && activeChat.type === 'direct') {
-                const members = await getActiveChatMembers();
-                activeChat.other_user_id = members.find(m => m !== currentUser.id);
-            }
-
-            if (!activeChat.other_user_id) {
+            if (!recipientId) {
                 console.error('❌ No recipient found');
                 alert('Cannot determine recipient');
                 return;
@@ -4654,7 +4797,7 @@
                         'Authorization': `Bearer ${authToken}`
                     },
                     body: JSON.stringify({
-                        recipient_id: activeChat.other_user_id,
+                        recipient_id: recipientId,
                         type: callType
                     })
                 });
@@ -4694,7 +4837,7 @@
                     id: data.call_id,
                     type: callType,
                     status: 'calling',
-                    recipient_id: activeChat.other_user_id,
+                    recipient_id: recipientId,
                     isInitiator: true
                 };
 
@@ -4716,7 +4859,7 @@
                 console.log('✅ Got media stream');
 
                 // ✅ Show UI only after everything succeeds
-                showCallOverlay(activeChat.name, 'Calling...', callType);
+                showCallOverlay(recipientName || 'Contact', 'Calling...', callType);
 
                 if (callType === 'video') {
                     const localVideo = document.getElementById('localVideo');
@@ -5242,10 +5385,10 @@
 
                 const muteBtn = document.getElementById('muteBtn');
                 if (audioTrack.enabled) {
-                    muteBtn.textContent = '🎤';
+                    muteBtn.innerHTML = uiIcon('mic');
                     muteBtn.classList.remove('active');
                 } else {
-                    muteBtn.textContent = '🔇';
+                    muteBtn.innerHTML = uiIcon('micoff');
                     muteBtn.classList.add('active');
                 }
 
@@ -6171,25 +6314,6 @@
                 }
             }
         }
-
-        function showError(message) {
-            console.error('❌ Error:', message);
-
-            const errorEl = document.getElementById('errorMessage');
-            if (errorEl) {
-                errorEl.textContent = message;
-                errorEl.style.display = 'block';
-                setTimeout(() => errorEl.style.display = 'none', 7000); // Show longer for errors
-            }
-
-            // Also show browser notification if permission granted
-            if (Notification.permission === 'granted') {
-                new Notification('Error', {
-                    body: message,
-                    icon: '/favicon.ico'
-                });
-            }
-        }
         function showNotification(title, body) {
             // ALWAYS show toast regardless of notification permission
             showToast(body || title, 'info');
@@ -6529,10 +6653,10 @@
                     const item = document.createElement('div');
                     item.className = 'document-item';
 
-                    let icon = '📄';
-                    if (file.type === 'audio') icon = '🎵';
-                    else if (file.filename?.endsWith('.pdf')) icon = '📕';
-                    else if (file.filename?.endsWith('.zip')) icon = '📦';
+                    let icon = uiIcon('file');
+                    if (file.type === 'audio') icon = uiIcon('audio');
+                    else if (file.filename?.endsWith('.pdf')) icon = uiIcon('file');
+                    else if (file.filename?.endsWith('.zip')) icon = uiIcon('archive');
 
                     const date = new Date(file.created_at).toLocaleDateString();
 
@@ -6755,7 +6879,7 @@
                 msgEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
                 // Highlight briefly
-                msgEl.style.background = 'rgba(218, 165, 32, 0.2)';
+                msgEl.style.background = 'rgba(242,168,94, 0.2)';
                 setTimeout(() => {
                     msgEl.style.background = '';
                 }, 2000);
@@ -6830,7 +6954,7 @@
                     buttonEl.dataset.blocked = nowBlocked ? '1' : '0';
                     buttonEl.textContent = nowBlocked ? 'Unblock' : 'Block';
                     buttonEl.style.background = nowBlocked ? 'rgba(76,175,80,0.15)' : 'transparent';
-                    buttonEl.style.color = nowBlocked ? '#4CAF50' : 'var(--text-secondary)';
+                    buttonEl.style.color = nowBlocked ? 'var(--status-online)' : 'var(--text-secondary)';
                 }
 
                 // Reload the thread so the visible history matches the new
@@ -7021,7 +7145,7 @@
                                         style="flex-shrink: 0; padding: 6px 12px; font-size: 12px; font-weight: 600;
                                                border-radius: 8px; cursor: pointer; border: 1px solid var(--border-subtle);
                                                background: ${blockedMemberIds.has(member.id) ? 'rgba(76,175,80,0.15)' : 'transparent'};
-                                               color: ${blockedMemberIds.has(member.id) ? '#4CAF50' : 'var(--text-secondary)'};">
+                                               color: ${blockedMemberIds.has(member.id) ? 'var(--status-online)' : 'var(--text-secondary)'};">
                                     ${blockedMemberIds.has(member.id) ? 'Unblock' : 'Block'}
                                 </button>
                             `}
@@ -7062,7 +7186,7 @@
                             <p style="font-size: 40px; margin-bottom: 10px;">❌</p>
                             <p>Failed to load members</p>
                             <p style="font-size: 12px; margin-top: 5px; color: #888;">${escapeHtml(error.message)}</p>
-                            <button onclick="viewGroupMembers()" style="margin-top: 15px; padding: 8px 16px; background: #DAA520; border: none; border-radius: 8px; color: #000; cursor: pointer; font-weight: 600;">
+                            <button onclick="viewGroupMembers()" style="margin-top: 15px; padding: 8px 16px; background: var(--accent-amber); border: none; border-radius: 8px; color: #000; cursor: pointer; font-weight: 600;">
                                 🔄 Retry
                             </button>
                         </div>
@@ -7214,7 +7338,7 @@
                         gap: 12px;
                         padding: 12px;
                         background: rgba(0,0,0,0.3);
-                        border: 1px solid rgba(218,165,32,0.2);
+                        border: 1px solid rgba(242,168,94,0.2);
                         border-radius: 8px;
                         margin-bottom: 8px;
                         cursor: pointer;
@@ -7251,7 +7375,7 @@
                             <div class="forward-chat-name" style="font-weight: 600; font-size: 14px; color: #fff;">${escapeHtml(user.username)}</div>
                             <div class="forward-chat-meta" style="font-size: 12px; color: #888; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${user.email ? escapeHtml(user.email) : 'No email'}</div>
                         </div>
-                        <div class="forward-chat-check-icon" style="color: #DAA520; font-size: 18px; display: ${isSelected ? 'block' : 'none'};">✓</div>
+                        <div class="forward-chat-check-icon" style="color: var(--accent-amber); font-size: 18px; display: ${isSelected ? 'grid' : 'none'};">${uiIcon('check',14)}</div>
                     `;
 
                     // ✅ KEY FIX: Add event listener AFTER creating the element
@@ -7276,17 +7400,17 @@
 
                     // Hover effect
                     item.addEventListener('mouseenter', function () {
-                        this.style.background = 'rgba(218,165,32,0.1)';
-                        this.style.borderColor = 'rgba(218,165,32,0.4)';
+                        this.style.background = 'rgba(242,168,94,0.1)';
+                        this.style.borderColor = 'rgba(242,168,94,0.4)';
                     });
 
                     item.addEventListener('mouseleave', function () {
                         this.style.background = 'rgba(0,0,0,0.3)';
-                        this.style.borderColor = 'rgba(218,165,32,0.2)';
+                        this.style.borderColor = 'rgba(242,168,94,0.2)';
                     });
 
                     if (isSelected) {
-                        item.style.background = 'rgba(218, 165, 32, 0.2)';
+                        item.style.background = 'rgba(242,168,94, 0.2)';
                     }
 
                     resultsContainer.appendChild(item);
@@ -7627,7 +7751,7 @@
                 // Clear messages from UI
                 document.getElementById('messagesContainer').innerHTML = `
                     <div style="text-align: center; color: #888; padding: 40px;">
-                        <p style="font-size: 40px; margin-bottom: 10px;">💬</p>
+                        <p style="margin-bottom:10px;color:var(--ink)">${uiIcon('chat',34)}</p>
                         <p>Chat history cleared</p>
                         <p style="font-size: 12px; margin-top: 5px;">Start a new conversation!</p>
                     </div>
@@ -7899,6 +8023,7 @@
                 const inputEl = document.getElementById(fieldId);
                 if (inputEl) {
                     inputEl.addEventListener('input', () => {
+                        inputEl.classList.remove('input-error');
                         const btn = document.getElementById('authSubmitBtn');
                         if (btn) btn.dataset.submitting = 'false';
                     });
@@ -8177,11 +8302,11 @@
                 const statusEl = document.getElementById('phoneVerificationStatus');
                 if (statusEl) {
                     if (userObj.phone_verified) {
-                        statusEl.innerHTML = '✅ Verified';
-                        statusEl.style.color = '#4CAF50';
+                        statusEl.innerHTML = uiIcon('check',14) + ' Verified';
+                        statusEl.style.color = 'var(--status-online)';
                     } else {
-                        statusEl.innerHTML = '❌ Not verified';
-                        statusEl.style.color = '#E5484D';
+                        statusEl.innerHTML = 'Not verified';
+                        statusEl.style.color = 'var(--status-busy)';
                     }
                 }
 
@@ -8317,10 +8442,10 @@
 
             if (CryptoEngine._ready && CryptoEngine.keyPair) {
                 card.classList.remove('inactive');
-                if (icon) icon.textContent = '🔒';
+                if (icon) icon.innerHTML = uiIcon('shield');
                 if (title) title.textContent = 'End-to-End Encrypted';
                 if (desc) desc.textContent = 'Your messages are protected with ECDH P-256 + AES-GCM 256-bit encryption.';
-                if (msgBadge) msgBadge.textContent = '✅';
+                if (msgBadge) msgBadge.innerHTML = uiIcon('check');
                 // Show abbreviated public key
                 if (keyDisp && CryptoEngine.keyPair.publicKey) {
                     window.crypto.subtle.exportKey('jwk', CryptoEngine.keyPair.publicKey).then(jwk => {
@@ -8330,7 +8455,7 @@
                 }
             } else {
                 card.classList.add('inactive');
-                if (icon) icon.textContent = '🔓';
+                if (icon) icon.innerHTML = uiIcon('unlock');
                 if (title) title.textContent = 'Encryption Not Active';
                 if (desc) desc.textContent = 'Encryption keys could not be loaded. Try refreshing the page.';
                 if (msgBadge) msgBadge.textContent = '❌';
@@ -8822,7 +8947,7 @@
             if (chats.length === 0) {
                 container.innerHTML = `
                     <div style="padding: 40px 20px; text-align: center; color: #888;">
-                        <p style="font-size: 40px; margin-bottom: 10px;">💬</p>
+                        <p style="margin-bottom:10px;color:var(--ink)">${uiIcon('chat',34)}</p>
                         <p>No chats available</p>
                         <p style="font-size: 12px; margin-top: 5px;">Create a chat first</p>
                     </div>
@@ -8874,7 +8999,7 @@
                         <div class="forward-chat-name">${escapeHtml(chat.name || 'Unknown')}</div>
                         <div class="forward-chat-meta">${metaInfo}</div>
                     </div>
-                    <div class="forward-chat-check-icon">✓</div>
+                    <div class="forward-chat-check-icon">${uiIcon('check',14)}</div>
                 `;
 
                 // Click anywhere on item to toggle
@@ -9073,8 +9198,8 @@
             replyIndicator.id = 'replyIndicator';
             replyIndicator.style.cssText = `
                 padding: 10px 15px;
-                background: rgba(218, 165, 32, 0.1);
-                border-left: 3px solid #DAA520;
+                background: rgba(242,168,94, 0.1);
+                border-left: 3px solid var(--accent-amber);
                 margin: 0 20px;
                 border-radius: 5px;
                 display: flex;
@@ -9083,7 +9208,7 @@
             `;
             replyIndicator.innerHTML = `
                 <div>
-                    <div style="font-size: 12px; color: #DAA520; font-weight: 600;">↩️ Replying to ${escapeHtml(senderName)}</div>
+                    <div style="font-size: 12px; color: var(--accent-amber); font-weight: 600;">${uiIcon('reply',14)} Replying to ${escapeHtml(senderName)}</div>
                     <div style="font-size: 13px; color: #888; margin-top: 3px;">${escapeHtml(messageText.substring(0, 50))}${messageText.length > 50 ? '...' : ''}</div>
                 </div>
                 <button onclick="cancelReply()" style="background: none; border: none; color: #888; cursor: pointer; font-size: 18px;">✕</button>
@@ -9394,25 +9519,6 @@
 
             console.log('✅ Page initialization complete');
         });
-        function showError(message) {
-            console.error('Error:', message);
-
-            // Show in UI login error div (if visible)
-            const errorEl = document.getElementById('errorMessage');
-            if (errorEl && errorEl.offsetParent !== null) {
-                errorEl.textContent = message;
-                errorEl.style.display = 'block';
-                setTimeout(() => errorEl.style.display = 'none', 5000);
-            }
-
-            // ALWAYS show toast notification (works on all screens)
-            showToast(message, 'error');
-
-            // Also show as browser notification if available
-            if (typeof showNotification === 'function' && Notification.permission === 'granted') {
-                showNotification('Error', message);
-            }
-        }
 
         // Google Sign-In function
         async function signInWithGoogle() {
@@ -10658,7 +10764,6 @@
                 { emoji: '🔚', keywords: ['end', 'arrow', 'finish'] },
                 { emoji: '🔙', keywords: ['back', 'arrow', 'return'] },
                 { emoji: '🔛', keywords: ['on', 'arrow', 'mark'] },
-                { emoji: '🔝', keywords: ['top', 'arrow', 'up'] },
                 { emoji: '🔜', keywords: ['soon', 'arrow', 'coming'] },
                 { emoji: '✔️', keywords: ['check', 'mark', 'correct', 'yes', 'tick'] },
                 { emoji: '☑️', keywords: ['check', 'box', 'with', 'check', 'done'] },
@@ -11422,6 +11527,21 @@
         // Update selectChat for smooth mobile & adaptive desktop views
         const originalSelectChat = typeof window.selectChat !== 'undefined' ? window.selectChat : function () { };
         selectChat = async function (chat) {
+            window.currentNavSection = 'chats';
+            document.querySelectorAll('.nav-rail-btn').forEach(b => b.classList.remove('active'));
+            const navChats = document.getElementById('navBtnChats');
+            if (navChats) navChats.classList.add('active');
+            const chatsPanel = document.getElementById('chatsSidebarPanel');
+            const contactsPanel = document.getElementById('contactsSidebarPanel');
+            const callsPanel = document.getElementById('callsSidebarPanel');
+            const contactDetail = document.getElementById('contactDetailView');
+            const callDetail = document.getElementById('callDetailView');
+            if (chatsPanel) chatsPanel.style.display = 'flex';
+            if (contactsPanel) contactsPanel.style.display = 'none';
+            if (callsPanel) callsPanel.style.display = 'none';
+            if (contactDetail) contactDetail.style.display = 'none';
+            if (callDetail) callDetail.style.display = 'none';
+
             await originalSelectChat(chat);
 
             document.body.classList.add('in-active-chat');
@@ -11438,6 +11558,12 @@
                 if (sidebar) sidebar.style.display = 'flex';
                 if (activeChatEl) activeChatEl.style.display = 'flex';
                 if (emptyState) emptyState.style.display = 'none';
+            }
+
+            if (typeof ws === 'undefined' || !ws || ws.readyState !== WebSocket.OPEN || !navigator.onLine) {
+                updateConnectionStatus(false, wsReconnectAttempts >= 10);
+            } else {
+                updateConnectionStatus(true);
             }
         };
 
@@ -11527,7 +11653,7 @@
 
                 const downloadBtn = document.createElement('button');
                 downloadBtn.className = 'media-download-btn';
-                downloadBtn.innerHTML = '📥';
+                downloadBtn.innerHTML = uiIcon('down', 18);
                 downloadBtn.title = 'Download image';
                 downloadBtn.style.cssText = `
                     position: absolute;
@@ -11537,9 +11663,9 @@
                     border: 1px solid rgba(255,255,255,0.3);
                     color: #fff;
                     padding: 8px 12px;
-                    border-radius: 50%;
+                    border-radius: 12px;
                     cursor: pointer;
-                    font-size: 16px;
+                    font-size: 0;
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -11551,8 +11677,8 @@
                 `;
 
                 downloadBtn.onmouseover = function () {
-                    this.style.background = 'rgba(218,165,32,0.9)';
-                    this.style.borderColor = 'rgba(218,165,32,1)';
+                    this.style.background = 'rgba(242,168,94,0.9)';
+                    this.style.borderColor = 'rgba(242,168,94,1)';
                     this.style.transform = 'scale(1.1)';
                 };
 
@@ -11583,7 +11709,7 @@
 
                 const downloadBtn = document.createElement('button');
                 downloadBtn.className = 'media-download-btn';
-                downloadBtn.innerHTML = '📥';
+                downloadBtn.innerHTML = uiIcon('down', 18);
                 downloadBtn.title = 'Download video';
                 downloadBtn.style.cssText = `
                     position: absolute;
@@ -11593,9 +11719,9 @@
                     border: 1px solid rgba(255,255,255,0.3);
                     color: #fff;
                     padding: 8px 12px;
-                    border-radius: 50%;
+                    border-radius: 12px;
                     cursor: pointer;
-                    font-size: 16px;
+                    font-size: 0;
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -11607,8 +11733,8 @@
                 `;
 
                 downloadBtn.onmouseover = function () {
-                    this.style.background = 'rgba(218,165,32,0.9)';
-                    this.style.borderColor = 'rgba(218,165,32,1)';
+                    this.style.background = 'rgba(242,168,94,0.9)';
+                    this.style.borderColor = 'rgba(242,168,94,1)';
                     this.style.transform = 'scale(1.1)';
                 };
 
@@ -11674,41 +11800,43 @@
 
         console.log('✅ Download button feature loaded');
     
-        // ===== TOAST NOTIFICATION SYSTEM =====
+        // ===== TOAST NOTIFICATION SYSTEM (30-design-system) =====
         // Always visible on all screens - independent of login state and notification permissions
-        function showToast(message, type) {
+        function showToast(message, type = 'info', options = {}) {
             if (!message) return;
             const container = document.getElementById('toastContainer');
             if (!container) return;
-            
+
+            const kind = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            const iconName = kind === 'error' ? 'alert' : kind === 'success' ? 'check' : 'shield';
+
             const toast = document.createElement('div');
-            const icon = type === 'error' ? '❌' : type === 'success' ? '✅' : 'ℹ️';
-            const bgColor = type === 'error' 
-                ? 'linear-gradient(135deg, rgba(229, 72, 77,0.95), rgba(200,50,50,0.95))' 
-                : type === 'success' 
-                    ? 'linear-gradient(135deg, rgba(76, 175, 125,0.95), rgba(74, 124, 89,0.95))'
-                    : 'linear-gradient(135deg, rgba(96,165,250,0.95), rgba(37,99,235,0.95))';
-            
-            toast.style.cssText = `pointer-events:auto;padding:12px 20px;border-radius:12px;background:${bgColor};backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.15);box-shadow:0 8px 32px rgba(0,0,0,0.5);color:#fff;font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px;min-width:200px;max-width:400px;text-align:left;animation:toastSlideIn 0.35s cubic-bezier(0.16,1,0.3,1);word-break:break-word;line-height:1.4;`;
-            toast.innerHTML = `<span style="font-size:16px;flex-shrink:0;">${icon}</span><span>${escapeHtml(message)}</span>`;
-            
+            toast.className = `toast toast-${kind}`;
+            toast.innerHTML = `
+                <span class="toast-icon">${uiIcon(iconName, 17)}</span>
+                <span class="toast-msg">${escapeHtml(message)}</span>
+            `;
+
+            if (options && options.actionLabel && typeof options.onAction === 'function') {
+                const actionBtn = document.createElement('button');
+                actionBtn.type = 'button';
+                actionBtn.className = 'toast-action';
+                actionBtn.textContent = options.actionLabel;
+                actionBtn.onclick = () => {
+                    try { options.onAction(); } finally { toast.remove(); }
+                };
+                toast.appendChild(actionBtn);
+            }
+
             container.appendChild(toast);
-            
-            // Remove after 4s (6s for errors)
+
+            const duration = options?.duration || (kind === 'error' ? 6000 : 4000);
             setTimeout(() => {
-                toast.style.transition = 'all 0.3s ease-out';
+                toast.style.transition = 'opacity .25s ease, transform .25s ease';
                 toast.style.opacity = '0';
-                toast.style.transform = 'translateY(20px) scale(0.95)';
-                setTimeout(() => { if (toast.parentElement) toast.remove(); }, 300);
-            }, type === 'error' ? 6000 : 4000);
-        }
-        
-        // Add toast CSS animation if not present
-        if (!document.getElementById('toast-anim-style')) {
-            const style = document.createElement('style');
-            style.id = 'toast-anim-style';
-            style.textContent = `@keyframes toastSlideIn {from{opacity:0;transform:translateY(30px) scale(0.9);}to{opacity:1;transform:translateY(0) scale(1);}}`;
-            document.head.appendChild(style);
+                toast.style.transform = 'translateY(-6px) scale(0.97)';
+                setTimeout(() => { if (toast.parentElement) toast.remove(); }, 260);
+            }, duration);
         }
 
         // ===== MODERN THEME MANAGEMENT SYSTEM (Dark / Light Glassmorphism) =====
@@ -11716,7 +11844,6 @@
             const savedTheme = localStorage.getItem('decentral_theme');
             let theme = savedTheme;
             if (!theme) {
-                // Default to dark mode (Ref 1)
                 theme = 'dark';
             }
             applyTheme(theme);
@@ -11727,13 +11854,13 @@
             document.body.setAttribute('data-theme', theme);
 
             const isDark = theme === 'dark';
-            const icon = isDark ? '🌙' : '☀️';
+            const icon = uiIcon(isDark ? 'sun' : 'moon');
 
             const themeIcon = document.getElementById('themeIcon');
-            if (themeIcon) themeIcon.textContent = icon;
+            if (themeIcon) themeIcon.innerHTML = icon;
 
             const loginThemeIcon = document.getElementById('loginThemeIcon');
-            if (loginThemeIcon) loginThemeIcon.textContent = icon;
+            if (loginThemeIcon) loginThemeIcon.innerHTML = icon;
 
             const themeToggleBtn = document.getElementById('themeToggleBtn');
             if (themeToggleBtn) {
@@ -11758,7 +11885,7 @@
             }
             applyTheme(newTheme);
             if (typeof showToast === 'function') {
-                showToast(`Switched to ${newTheme === 'dark' ? 'Cyber Obsidian Glass' : 'Alabaster Spatial Glass'} theme`, 'info');
+                showToast(`Switched to ${newTheme === 'dark' ? 'Dark' : 'Light'} theme`, 'info');
             }
         }
 
@@ -11766,29 +11893,537 @@
         window.applyTheme = applyTheme;
         window.toggleTheme = toggleTheme;
 
+        // ===== FULL CONTACTS & CALLS PAGES + NAVIGATION RAIL =====
+        window.currentNavSection = 'chats';
+        window.selectedContactId = null;
+        window.selectedCallId = null;
+        window.cachedCallsHistory = [];
+
+        function _avatarHtmlFor(user) {
+            if (user?.avatar_url) {
+                const url = user.avatar_url.startsWith('http')
+                    ? user.avatar_url
+                    : `${API_URL}${user.avatar_url.startsWith('/') ? '' : '/'}${user.avatar_url}`;
+                const initial = escapeHtml(((user.username || '?')[0] || '?').toUpperCase());
+                return `<img src="${escapeHtml(url)}" alt="${escapeHtml(user.username || 'User')}" onerror="this.parentElement.innerHTML='${initial}'">`;
+            }
+            return escapeHtml(((user?.username || '?')[0] || '?').toUpperCase());
+        }
+
+        async function openChatWithContact(contactId) {
+            const existing = (chats || []).find(c =>
+                c.type === 'direct' && (c.other_user_id === contactId || (Array.isArray(c.member_ids) && c.member_ids.includes(contactId)))
+            );
+            if (existing) {
+                await selectChat(existing);
+                return;
+            }
+            await createDirectChat(contactId);
+        }
+        window.openChatWithContact = openChatWithContact;
+
+        async function renderContactsPage(filterQuery = '') {
+            const listEl = document.getElementById('contactsPageList');
+            if (!listEl) return;
+
+            const q = (filterQuery !== undefined ? filterQuery : (document.getElementById('searchContactsPage')?.value || '')).toLowerCase().trim();
+            const source = Array.isArray(contacts) ? [...contacts] : [];
+            source.sort((a, b) => (a.username || '').localeCompare(b.username || ''));
+
+            const filtered = q
+                ? source.filter(c => (c.username || '').toLowerCase().includes(q) || (c.email || '').toLowerCase().includes(q))
+                : source;
+
+            if (source.length === 0) {
+                listEl.innerHTML = `
+                    <div class="empty-list-state">
+                        <div class="empty-list-badge">${uiIcon('users', 22)}</div>
+                        <h4>No contacts yet</h4>
+                        <p>Add someone by username or email to start messaging.</p>
+                        <button type="button" class="btn-primary" onclick="openAddContact()">${uiIcon('uplus', 16)} Add contact</button>
+                    </div>
+                `;
+                renderContactDetailEmpty(true);
+                return;
+            }
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="empty-list-state">
+                        <div class="empty-list-badge">${uiIcon('search', 22)}</div>
+                        <h4>No matches for “${escapeHtml(q)}”</h4>
+                        <p>Check the spelling or search a different name.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+            let lastLetter = '';
+
+            filtered.forEach(contact => {
+                const name = contact.username || 'Unknown';
+                const letter = name[0].toUpperCase();
+                if (letter !== lastLetter) {
+                    lastLetter = letter;
+                    const sec = document.createElement('div');
+                    sec.className = 'contact-section-title';
+                    sec.textContent = letter;
+                    fragment.appendChild(sec);
+                }
+
+                const row = document.createElement('div');
+                row.className = 'contact-item' + (window.selectedContactId === contact.id ? ' active' : '');
+                row.onclick = () => selectContactDetail(contact.id);
+
+                const isOnline = contact.status === 'online';
+                const statusText = isOnline ? 'online' : (contact.last_seen ? `last seen ${formatChatTime(contact.last_seen)}` : 'offline');
+
+                row.innerHTML = `
+                    <div class="contact-avatar">
+                        ${_avatarHtmlFor(contact)}
+                        ${isOnline ? '<div class="status-indicator online"></div>' : ''}
+                    </div>
+                    <div class="contact-info">
+                        <div class="contact-header-row">
+                            <span class="contact-name">${escapeHtml(name)}</span>
+                        </div>
+                        <div class="contact-preview-row">
+                            <span class="contact-last-message">${escapeHtml(statusText)}</span>
+                        </div>
+                    </div>
+                `;
+                fragment.appendChild(row);
+            });
+
+            listEl.replaceChildren(fragment);
+
+            if (window.innerWidth > 768) {
+                const selectedStillExists = filtered.some(c => c.id === window.selectedContactId);
+                if (!selectedStillExists) {
+                    await selectContactDetail(filtered[0].id, { skipMobilePush: true });
+                }
+            }
+        }
+
+        function filterContactsPage(val) {
+            renderContactsPage(val);
+        }
+        window.filterContactsPage = filterContactsPage;
+
+        function renderContactDetailEmpty(noContacts = false) {
+            const container = document.getElementById('contactDetailContent');
+            if (!container) return;
+            container.innerHTML = `
+                <div class="empty-state" style="padding: 20px;">
+                    <div class="empty-state-icon">${uiIcon('users', 34)}</div>
+                    <h3>${noContacts ? 'No contacts yet' : 'Select a contact'}</h3>
+                    <p>${noContacts ? 'Add your first contact to view their profile, media, and quick actions.' : 'Choose a person from your contacts list to view details or start a call.'}</p>
+                    <div class="empty-actions">
+                        <button type="button" class="btn-primary" onclick="openAddContact()">${uiIcon('uplus', 17)} Add contact</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function selectContactDetail(contactId, opts = {}) {
+            window.selectedContactId = contactId;
+            const listEl = document.getElementById('contactsPageList');
+            if (listEl) {
+                const searchVal = document.getElementById('searchContactsPage')?.value || '';
+                const rows = listEl.querySelectorAll('.contact-item');
+                rows.forEach(r => r.classList.remove('active'));
+                const targetIdx = (contacts || [])
+                    .slice()
+                    .sort((a, b) => (a.username || '').localeCompare(b.username || ''))
+                    .filter(c => !searchVal.trim() || (c.username || '').toLowerCase().includes(searchVal.trim().toLowerCase()) || (c.email || '').toLowerCase().includes(searchVal.trim().toLowerCase()))
+                    .findIndex(c => c.id === contactId);
+                if (targetIdx >= 0 && rows[targetIdx]) rows[targetIdx].classList.add('active');
+            }
+
+            if (window.innerWidth <= 768 && !opts.skipMobilePush) {
+                document.body.classList.add('in-active-chat');
+                syncResponsiveLayout();
+            }
+
+            const baseContact = (contacts || []).find(c => c.id === contactId);
+            const container = document.getElementById('contactDetailContent');
+            if (!container || !baseContact) {
+                renderContactDetailEmpty();
+                return;
+            }
+
+            let fullUser = { ...baseContact };
+            let blockState = { i_blocked_them: false };
+            let mediaThumbs = [];
+
+            try {
+                const [userRes, blockRes] = await Promise.all([
+                    fetch(`${API_URL}/users/${contactId}`, { headers: { 'Authorization': `Bearer ${authToken}` } }).catch(() => null),
+                    fetch(`${API_URL}/users/${contactId}/blocked-status`, { headers: { 'Authorization': `Bearer ${authToken}` } }).catch(() => null)
+                ]);
+                if (userRes && userRes.ok) {
+                    const uData = await userRes.json();
+                    if (uData && uData.user) fullUser = { ...fullUser, ...uData.user };
+                }
+                if (blockRes && blockRes.ok) {
+                    blockState = await blockRes.json();
+                }
+
+                const directChat = (chats || []).find(c => c.type === 'direct' && (c.other_user_id === contactId || (Array.isArray(c.member_ids) && c.member_ids.includes(contactId))));
+                if (directChat) {
+                    const msgRes = await fetch(`${API_URL}/chats/${directChat.id}/messages?limit=40`, { headers: { 'Authorization': `Bearer ${authToken}` } }).catch(() => null);
+                    if (msgRes && msgRes.ok) {
+                        const msgData = await msgRes.json();
+                        const msgs = msgData.messages || [];
+                        await hydrateMediaUrls(msgs).catch(() => {});
+                        msgs.forEach(m => {
+                            (m.attachments || []).forEach(att => {
+                                if (att && (att.type === 'image' || att.type === 'video') && mediaThumbs.length < 4) {
+                                    mediaThumbs.push({ att, directChat });
+                                }
+                            });
+                        });
+                    }
+                }
+            } catch (e) {
+                console.warn('Contact detail enrichment warning:', e);
+            }
+
+            if (window.selectedContactId !== contactId) return;
+
+            const isOnline = fullUser.status === 'online';
+            const metaLine = `@${escapeHtml(fullUser.username || 'user')} · ${isOnline ? 'online now' : 'offline'}`;
+            const mediaHtml = mediaThumbs.length > 0
+                ? `<div class="shared-media-strip">${mediaThumbs.map(({ att }) => {
+                    const raw = mediaUrlFor(att.thumbnail_url || att.url);
+                    const src = raw.startsWith('http') ? raw : `${window.location.origin}${raw}`;
+                    return att.type === 'image'
+                        ? `<div class="shared-media-thumb" onclick="openImageViewer('${escapeHtml(src)}', '${escapeHtml(att.filename || 'Media')}')"><img src="${escapeHtml(src)}" alt="${escapeHtml(att.filename || 'Media')}"></div>`
+                        : `<div class="shared-media-thumb">${uiIcon('video', 20)}</div>`;
+                }).join('')}</div>`
+                : `<div class="shared-media-empty">No shared media yet</div>`;
+
+            const isBlocked = !!blockState.i_blocked_them;
+            const targetJson = escapeHtml(JSON.stringify({ id: fullUser.id, username: fullUser.username }));
+
+            container.innerHTML = `
+                <div class="detail-hero">
+                    <div class="avatar detail-avatar">
+                        ${_avatarHtmlFor(fullUser)}
+                        ${isOnline ? '<div class="status-indicator online"></div>' : ''}
+                    </div>
+                    <h2 class="detail-name">${escapeHtml(fullUser.username || 'Contact')}</h2>
+                    <div class="detail-meta">${metaLine}</div>
+                    ${fullUser.bio ? `<p class="detail-bio">${escapeHtml(fullUser.bio)}</p>` : (fullUser.email ? `<p class="detail-bio" style="color:var(--t2)">${escapeHtml(fullUser.email)}</p>` : '')}
+                    <div class="detail-actions">
+                        <button type="button" class="btn-primary" onclick="openChatWithContact('${escapeHtml(fullUser.id)}')">${uiIcon('chat', 17)} Message</button>
+                        <button type="button" class="btn-secondary" onclick="initiateCall('audio', ${targetJson})">${uiIcon('phone', 17)} Voice</button>
+                        <button type="button" class="btn-secondary" onclick="initiateCall('video', ${targetJson})">${uiIcon('video', 17)} Video</button>
+                    </div>
+                    <div class="detail-card">
+                        <div class="detail-card-head">
+                            <span class="settings-section-icon">${uiIcon('image', 16)}</span>
+                            <span>Shared media</span>
+                        </div>
+                        ${mediaHtml}
+                    </div>
+                    <button type="button" class="btn-danger-pill ${isBlocked ? 'unblock' : ''}" onclick="toggleContactBlock('${escapeHtml(fullUser.id)}', ${isBlocked})">
+                        ${uiIcon(isBlocked ? 'check' : 'ban', 15)} ${isBlocked ? 'Unblock contact' : 'Block contact'}
+                    </button>
+                    <button type="button" class="detail-remove-link" onclick="removeContactFromPage('${escapeHtml(fullUser.id)}')">Remove from contacts</button>
+                </div>
+            `;
+        }
+        window.selectContactDetail = selectContactDetail;
+
+        async function toggleContactBlock(userId, currentlyBlocked) {
+            const msg = currentlyBlocked
+                ? 'Unblock this user so they can message and call you again?'
+                : 'Block this contact? They will not be able to message or call you.';
+            if (!await confirm(msg)) return;
+            try {
+                const endpoint = currentlyBlocked ? '/users/unblock' : '/users/block';
+                const res = await fetch(API_URL + endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
+                    body: JSON.stringify({ user_id: userId })
+                });
+                if (res.ok) {
+                    showToast(currentlyBlocked ? 'Contact unblocked' : 'Contact blocked', 'success');
+                    await selectContactDetail(userId, { skipMobilePush: true });
+                } else {
+                    const d = await res.json().catch(() => ({}));
+                    showError(d.error || 'Failed to update block status');
+                }
+            } catch (e) {
+                showError('Failed to update block status');
+            }
+        }
+        window.toggleContactBlock = toggleContactBlock;
+
+        async function removeContactFromPage(contactId) {
+            if (!await confirm('Remove this contact? You can add them back later.')) return;
+            try {
+                const res = await fetch(`${API_URL}/contacts/${contactId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                if (res.ok) {
+                    contacts = contacts.filter(c => c.id !== contactId);
+                    if (window.selectedContactId === contactId) window.selectedContactId = null;
+                    showToast('Contact removed', 'success');
+                    if (window.innerWidth <= 768) backToSectionList('contacts');
+                    await renderContactsPage();
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    showError(err.error || 'Failed to remove contact');
+                }
+            } catch (e) {
+                showError('Failed to remove contact');
+            }
+        }
+        window.removeContactFromPage = removeContactFromPage;
+
+        // ===== FULL CALLS PAGE =====
+        async function loadCallsPage() {
+            const listEl = document.getElementById('callsPageList');
+            if (listEl && (!window.cachedCallsHistory || window.cachedCallsHistory.length === 0)) {
+                listEl.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--t3);"><div class="loading"></div></div>';
+            }
+            try {
+                const response = await fetch(API_URL + '/calls/history', {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    window.cachedCallsHistory = data.calls || [];
+                }
+            } catch (e) {
+                console.warn('Calls history load error:', e);
+            }
+            await renderCallsPage();
+        }
+
+        function _isMissedCall(call) {
+            return !call.is_outgoing && (call.status === 'missed' || call.status === 'rejected' || call.status === 'cancelled' || (call.status !== 'ended' && call.status !== 'completed' && !call.duration));
+        }
+
+        function _formatCallSummary(call) {
+            const dir = call.is_outgoing ? 'Outgoing' : (_isMissedCall(call) ? 'Missed' : 'Incoming');
+            const typeLabel = call.type === 'video' ? 'video' : 'voice';
+            const durText = call.duration ? ` · ${Math.max(1, Math.round(call.duration / 60))} min` : '';
+            const timeText = formatChatTime(call.started_at);
+            return `${dir} ${typeLabel} call${durText}${timeText ? ' · ' + timeText : ''}`;
+        }
+
+        async function renderCallsPage(filterQuery = '') {
+            const listEl = document.getElementById('callsPageList');
+            if (!listEl) return;
+
+            const q = (filterQuery !== undefined ? filterQuery : (document.getElementById('searchCallsPage')?.value || '')).toLowerCase().trim();
+            const source = Array.isArray(window.cachedCallsHistory) ? window.cachedCallsHistory : [];
+            const filtered = q
+                ? source.filter(c => (c.other_user?.username || '').toLowerCase().includes(q))
+                : source;
+
+            if (source.length === 0) {
+                listEl.innerHTML = `
+                    <div class="empty-list-state">
+                        <div class="empty-list-badge">${uiIcon('phone', 22)}</div>
+                        <h4>No calls yet</h4>
+                        <p>Voice and video calls you place or receive appear here.</p>
+                        <button type="button" class="btn-primary" onclick="openNewChat()">${uiIcon('plus', 16)} Start a call</button>
+                    </div>
+                `;
+                renderCallDetailEmpty(true);
+                return;
+            }
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="empty-list-state">
+                        <div class="empty-list-badge">${uiIcon('search', 22)}</div>
+                        <h4>No matches for “${escapeHtml(q)}”</h4>
+                        <p>Try searching another name.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+            filtered.forEach(call => {
+                const other = call.other_user || {};
+                const name = other.username || 'Unknown';
+                const missed = _isMissedCall(call);
+                const dirIcon = call.is_outgoing ? uiIcon('pout', 13) : uiIcon('pin', 13);
+                const dirLabel = call.is_outgoing ? 'Outgoing' : (missed ? 'Missed' : 'Incoming');
+
+                const row = document.createElement('div');
+                row.className = 'contact-item' + (window.selectedCallId === call.id ? ' active' : '');
+                row.onclick = () => selectCallDetail(call.id);
+
+                row.innerHTML = `
+                    <div class="contact-avatar">
+                        ${_avatarHtmlFor(other)}
+                    </div>
+                    <div class="contact-info">
+                        <div class="contact-header-row">
+                            <span class="contact-name ${missed ? 'call-missed' : ''}">${escapeHtml(name)}</span>
+                            <span class="contact-time">${escapeHtml(formatChatTime(call.started_at))}</span>
+                        </div>
+                        <div class="contact-preview-row">
+                            <span class="contact-last-message call-row-dir">${dirIcon} ${dirLabel}</span>
+                        </div>
+                    </div>
+                `;
+                fragment.appendChild(row);
+            });
+
+            listEl.replaceChildren(fragment);
+
+            if (window.innerWidth > 768) {
+                const selectedExists = filtered.some(c => c.id === window.selectedCallId);
+                if (!selectedExists) {
+                    selectCallDetail(filtered[0].id, { skipMobilePush: true });
+                }
+            }
+        }
+
+        function filterCallsPage(val) {
+            renderCallsPage(val);
+        }
+        window.filterCallsPage = filterCallsPage;
+
+        function renderCallDetailEmpty(noCalls = false) {
+            const container = document.getElementById('callDetailContent');
+            if (!container) return;
+            container.innerHTML = `
+                <div class="empty-state" style="padding: 20px;">
+                    <div class="empty-state-icon">${uiIcon('phone', 34)}</div>
+                    <h3>${noCalls ? 'No call history' : 'Select a call'}</h3>
+                    <p>${noCalls ? 'Start a voice or video call from any conversation or contact.' : 'Select a call on the left to inspect call details or call back.'}</p>
+                </div>
+            `;
+        }
+
+        function selectCallDetail(callId, opts = {}) {
+            window.selectedCallId = callId;
+            const listEl = document.getElementById('callsPageList');
+            const source = Array.isArray(window.cachedCallsHistory) ? window.cachedCallsHistory : [];
+            const call = source.find(c => c.id === callId);
+            if (!call) {
+                renderCallDetailEmpty();
+                return;
+            }
+
+            if (listEl) {
+                const q = (document.getElementById('searchCallsPage')?.value || '').toLowerCase().trim();
+                const filtered = q ? source.filter(c => (c.other_user?.username || '').toLowerCase().includes(q)) : source;
+                const rows = listEl.querySelectorAll('.contact-item');
+                rows.forEach(r => r.classList.remove('active'));
+                const idx = filtered.findIndex(c => c.id === callId);
+                if (idx >= 0 && rows[idx]) rows[idx].classList.add('active');
+            }
+
+            if (window.innerWidth <= 768 && !opts.skipMobilePush) {
+                document.body.classList.add('in-active-chat');
+                syncResponsiveLayout();
+            }
+
+            const container = document.getElementById('callDetailContent');
+            if (!container) return;
+
+            const other = call.other_user || {};
+            const name = other.username || 'Unknown';
+            const recentWithUser = source.filter(c => c.other_user?.id === other.id).slice(0, 6);
+            const targetJson = escapeHtml(JSON.stringify({ id: other.id, username: name }));
+            const callBackType = call.type === 'video' ? 'video' : 'audio';
+
+            const recentHtml = recentWithUser.map(item => {
+                const missed = _isMissedCall(item);
+                const dirText = item.is_outgoing ? 'Outgoing' : (missed ? 'Missed' : 'Incoming');
+                const kindText = item.type === 'video' ? 'video' : 'voice';
+                const dur = item.duration ? ` · ${formatDuration(item.duration)}` : '';
+                return `
+                    <div class="call-history-card-row">
+                        ${uiIcon(item.type === 'video' ? 'video' : 'phone', 17)}
+                        <div class="call-history-card-row-info">
+                            <div class="call-history-card-row-title ${missed ? 'missed' : ''}">${dirText} ${kindText}</div>
+                            <div class="call-history-card-row-meta">${escapeHtml(formatChatTime(item.started_at))}${dur}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="detail-hero">
+                    <div class="avatar detail-avatar">
+                        ${_avatarHtmlFor(other)}
+                    </div>
+                    <h2 class="detail-name">${escapeHtml(name)}</h2>
+                    <div class="detail-meta">${escapeHtml(_formatCallSummary(call))}</div>
+                    <div class="detail-actions">
+                        <button type="button" class="btn-primary" onclick="initiateCall('${callBackType}', ${targetJson})">${uiIcon('phone', 17)} Call back</button>
+                        <button type="button" class="btn-secondary" onclick="openChatWithContact('${escapeHtml(other.id)}')">${uiIcon('chat', 17)} Message</button>
+                    </div>
+                    <div class="detail-card">
+                        <div class="detail-card-head">
+                            <span class="settings-section-icon purple">${uiIcon('phone', 16)}</span>
+                            <span>Recent with ${escapeHtml(name)}</span>
+                        </div>
+                        <div class="call-history-card-list">${recentHtml}</div>
+                    </div>
+                </div>
+            `;
+        }
+        window.selectCallDetail = selectCallDetail;
+
+        function backToSectionList(section) {
+            document.body.classList.remove('in-active-chat');
+            syncResponsiveLayout();
+        }
+        window.backToSectionList = backToSectionList;
+
         // ===== NAVIGATION RAIL CONTROLLER =====
-        function switchNavSection(section) {
+        async function switchNavSection(section) {
+            if (section === 'settings') {
+                if (typeof openProfileSettings === 'function') openProfileSettings();
+                return;
+            }
+
+            window.currentNavSection = section;
             const navButtons = document.querySelectorAll('.nav-rail-btn');
             navButtons.forEach(btn => btn.classList.remove('active'));
 
             const activeBtn = document.getElementById(`navBtn${section.charAt(0).toUpperCase() + section.slice(1)}`);
             if (activeBtn) activeBtn.classList.add('active');
 
-            if (section === 'chats') {
-                const sidebar = document.getElementById('sidebar');
-                if (sidebar) {
-                    sidebar.classList.remove('collapsed');
-                    sidebar.style.display = 'flex';
-                }
-                if (window.innerWidth <= 768 && typeof backToChatList === 'function') {
-                    backToChatList();
-                }
-            } else if (section === 'contacts') {
-                if (typeof openContactsManager === 'function') openContactsManager();
+            const sidebar = document.getElementById('sidebar');
+            const chatsPanel = document.getElementById('chatsSidebarPanel');
+            const contactsPanel = document.getElementById('contactsSidebarPanel');
+            const callsPanel = document.getElementById('callsSidebarPanel');
+
+            if (sidebar) {
+                sidebar.classList.remove('collapsed');
+                sidebar.style.display = 'flex';
+            }
+
+            if (chatsPanel) chatsPanel.style.display = section === 'chats' ? 'flex' : 'none';
+            if (contactsPanel) contactsPanel.style.display = section === 'contacts' ? 'flex' : 'none';
+            if (callsPanel) callsPanel.style.display = section === 'calls' ? 'flex' : 'none';
+
+            if (window.innerWidth <= 768) {
+                document.body.classList.remove('in-active-chat');
+            }
+
+            syncResponsiveLayout();
+
+            if (section === 'contacts') {
+                await loadContacts();
+                await renderContactsPage();
             } else if (section === 'calls') {
-                if (typeof loadCallHistory === 'function') loadCallHistory();
-            } else if (section === 'settings') {
-                if (typeof openProfileSettings === 'function') openProfileSettings();
+                await loadCallsPage();
             }
         }
         window.switchNavSection = switchNavSection;
@@ -11817,18 +12452,7 @@
         // ===== MOBILE VIEW TRANSITIONS & BACK NAVIGATION =====
         function backToChatList() {
             document.body.classList.remove('in-active-chat');
-            const sidebar = document.getElementById('sidebar');
-            const activeChatEl = document.getElementById('activeChat');
-            const emptyStateEl = document.getElementById('emptyState');
-
-            if (sidebar) {
-                sidebar.style.display = 'flex';
-                sidebar.classList.remove('collapsed');
-            }
-            if (window.innerWidth <= 768) {
-                if (activeChatEl) activeChatEl.style.display = 'none';
-                if (emptyStateEl) emptyStateEl.style.display = 'none';
-            }
+            syncResponsiveLayout();
         }
         window.backToChatList = backToChatList;
 
@@ -11863,7 +12487,7 @@
             const icon = document.getElementById('fullscreenIcon');
             const btn = document.getElementById('fullscreenToggleBtn');
             if (icon) {
-                icon.textContent = isFull ? '⤢' : '⛶';
+                icon.innerHTML = uiIcon('expand');
             }
             if (btn) {
                 btn.title = isFull ? 'Exit Fullscreen' : 'Toggle Fullscreen';
@@ -11878,33 +12502,54 @@
         // ===== ADAPTIVE SCREEN RESIZE & ORIENTATION CONTROLLER =====
         function syncResponsiveLayout() {
             const isMobile = window.innerWidth <= 768;
+            const section = window.currentNavSection || 'chats';
             const sidebar = document.getElementById('sidebar');
             const activeChatEl = document.getElementById('activeChat');
             const emptyState = document.getElementById('emptyState');
+            const contactDetail = document.getElementById('contactDetailView');
+            const callDetail = document.getElementById('callDetailView');
 
             if (!isMobile) {
                 document.body.classList.remove('in-active-chat');
-                if (sidebar) {
-                    sidebar.style.display = 'flex';
-                }
-                if (window.activeChat) {
-                    if (activeChatEl) activeChatEl.style.display = 'flex';
-                    if (emptyState) emptyState.style.display = 'none';
-                } else {
-                    if (activeChatEl) activeChatEl.style.display = 'none';
-                    if (emptyState) emptyState.style.display = 'flex';
-                }
+                if (sidebar) sidebar.style.display = 'flex';
                 const backdrop = document.getElementById('sidebarBackdrop');
                 if (backdrop) backdrop.remove();
-            } else {
-                if (window.activeChat && document.body.classList.contains('in-active-chat')) {
-                    if (sidebar) sidebar.style.display = 'none';
-                    if (activeChatEl) activeChatEl.style.display = 'flex';
+
+                if (section === 'contacts') {
+                    if (activeChatEl) activeChatEl.style.display = 'none';
                     if (emptyState) emptyState.style.display = 'none';
+                    if (callDetail) callDetail.style.display = 'none';
+                    if (contactDetail) contactDetail.style.display = 'flex';
+                } else if (section === 'calls') {
+                    if (activeChatEl) activeChatEl.style.display = 'none';
+                    if (emptyState) emptyState.style.display = 'none';
+                    if (contactDetail) contactDetail.style.display = 'none';
+                    if (callDetail) callDetail.style.display = 'flex';
+                } else {
+                    if (contactDetail) contactDetail.style.display = 'none';
+                    if (callDetail) callDetail.style.display = 'none';
+                    if (window.activeChat) {
+                        if (activeChatEl) activeChatEl.style.display = 'flex';
+                        if (emptyState) emptyState.style.display = 'none';
+                    } else {
+                        if (activeChatEl) activeChatEl.style.display = 'none';
+                        if (emptyState) emptyState.style.display = 'flex';
+                    }
+                }
+            } else {
+                const inDetail = document.body.classList.contains('in-active-chat');
+                if (inDetail && (section === 'contacts' || section === 'calls' || window.activeChat)) {
+                    if (sidebar) sidebar.style.display = 'none';
+                    if (emptyState) emptyState.style.display = 'none';
+                    if (activeChatEl) activeChatEl.style.display = section === 'chats' ? 'flex' : 'none';
+                    if (contactDetail) contactDetail.style.display = section === 'contacts' ? 'flex' : 'none';
+                    if (callDetail) callDetail.style.display = section === 'calls' ? 'flex' : 'none';
                 } else {
                     if (sidebar) sidebar.style.display = 'flex';
                     if (activeChatEl) activeChatEl.style.display = 'none';
                     if (emptyState) emptyState.style.display = 'none';
+                    if (contactDetail) contactDetail.style.display = 'none';
+                    if (callDetail) callDetail.style.display = 'none';
                 }
             }
         }
