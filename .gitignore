@@ -56,3 +56,4 @@ Thumbs.db
 
 # Scratch / temporary debug scripts
 tmp/
+converter-fix-v2.patch
