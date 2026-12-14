@@ -85,7 +85,7 @@ def get_supported_conversions_legacy_unused(file_extension):
         'ico': ['png', 'jpg', 'jpeg', 'bmp'],
         
         # Document formats - comprehensive conversions
-        'pdf': ['docx', 'txt', 'html', 'md', 'rtf'],
+        'pdf': ['docx', 'pptx', 'txt', 'html', 'md', 'rtf'],
         'docx': ['pdf', 'txt', 'html', 'md', 'rtf'],
         'doc': ['pdf', 'txt', 'html', 'docx'],
         'pptx': ['pdf', 'txt', 'html', 'docx'],  # Added docx support

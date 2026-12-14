@@ -86,7 +86,22 @@ class LibreOfficeEngine(BaseEngine):
             str(source),
         ]
 
+        # Calc writes only the first sheet to CSV unless told otherwise. The
+        # trailing -1 (LibreOffice 7.2+) writes one "<stem>-<sheet>.csv" each.
+        all_sheets = target_ext == "csv" and family == "sheet"
+        if all_sheets:
+            command[command.index(convert_to)] = convert_to + ",,0,false,true,true,false,false,-1"
+
         result = await runner.run_checked(command, timeout=self.timeout(), cwd=work_dir)
+
+        if all_sheets:
+            sheets = sorted(p for p in work_dir.glob("*.csv") if p != source)
+            if len(sheets) > 1:
+                # An empty sheet gives an empty CSV, so no size check here.
+                return EngineOutput(files=sheets, engine=self.name,
+                                    metrics={"sheets": len(sheets)})
+            if sheets:
+                sheets[0].replace(dest)
 
         produced = work_dir / f"{source.stem}.{target_ext}"
         if not produced.exists():

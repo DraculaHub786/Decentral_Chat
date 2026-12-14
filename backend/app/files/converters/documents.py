@@ -14,6 +14,7 @@ from PIL import Image, ImageOps
 import PyPDF2
 from docx import Document
 from pptx import Presentation
+from app.files.converters.pdf_semantic import add_docx_semantics, pdf_to_pptx
 import openpyxl
 from app.globals import g
 from app.core.config import (REDIS_URL, SECRET_KEY, FIREBASE_CRED, PORT,
@@ -61,6 +62,10 @@ def convert_document_format(input_path, output_path, source_ext, target_ext):
             return output_path
         
         # PDF to DOCX conversion (WITH IMAGES SUPPORT)
+        elif source_ext == 'pdf' and target_ext == 'pptx':
+            pdf_to_pptx(input_path, output_path)
+            return output_path
+
         elif source_ext == 'pdf' and target_ext == 'docx':
             conversion_successful = False
             
@@ -71,6 +76,7 @@ def convert_document_format(input_path, output_path, source_ext, target_ext):
                     cv = PDFConverter(input_path)
                     cv.convert(output_path)
                     cv.close()
+                    add_docx_semantics(output_path)
                     
                     # Verify the output file was created and has content
                     if os.path.exists(output_path) and os.path.getsize(output_path) > 1000:
@@ -118,28 +124,10 @@ def convert_document_format(input_path, output_path, source_ext, target_ext):
                 except Exception as libre_err:
                     logger.warning(f"⚠️ LibreOffice conversion failed: {libre_err}")
             
-            # Method 3: Fallback to text-only extraction with PyPDF2
-            logger.info("🔄 Method 3: Using PyPDF2 for text-only PDF→DOCX conversion (WARNING: No images)")
-            try:
-                doc = Document()
-                with open(input_path, 'rb') as file:
-                    pdf_reader = PyPDF2.PdfReader(file)
-                    for i, page in enumerate(pdf_reader.pages):
-                        text = page.extract_text()
-                        if text.strip():
-                            if i == 0:
-                                doc.add_paragraph(text)
-                            else:
-                                doc.add_page_break()
-                                doc.add_paragraph(text)
-                doc.save(output_path)
-                logger.info("✅ PDF to DOCX conversion successful (text-only)")
-                return output_path
-            except Exception as pdf_docx_err:
-                logger.error(f"❌ PDF to DOCX conversion error: {pdf_docx_err}")
-                raise Exception(f"PDF to DOCX conversion failed: {str(pdf_docx_err)}")
-        
-        # DOCX conversions
+            # No plain-text fallback: it silently destroyed all structure.
+            raise RuntimeError(
+                "PDF to DOCX failed. Check that pdf2docx is installed and the PDF is not scanned or encrypted.")
+
         elif source_ext in ['docx', 'doc'] and target_ext in ['txt', 'md', 'html', 'rtf']:
             doc = Document(input_path)
             text = '\n\n'.join([p.text for p in doc.paragraphs if p.text.strip()])

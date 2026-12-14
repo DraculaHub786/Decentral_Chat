@@ -416,3 +416,11 @@ body.in-active-chat .chat-area{display:flex;height:100%}body.in-active-chat .sid
   .offline-banner{margin:8px 14px 0;font-size:12.5px}
   .shared-media-strip{grid-template-columns:repeat(3,1fr)}
 }
+
+@media (max-width: 768px) {
+  .chat-header, .chat-header-left { gap: 8px; }
+  .chat-header-info h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-actions { gap: 6px; }
+  .chat-actions .icon-btn[title="Search Messages"] { display: none; }
+}
+.message-input-wrapper textarea { height: 42px; line-height: 26px; padding: 8px; }

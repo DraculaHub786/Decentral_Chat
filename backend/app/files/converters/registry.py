@@ -182,4 +182,18 @@ ENGINES: Dict[str, EngineSpec] = {
         binaries=(),
         modules=("pdf2docx",),
     ),
+    "pdfslides": EngineSpec(
+        name="pdfslides",
+        reads=frozenset({"pdf"}),
+        writes=frozenset({"pptx"}),
+        binaries=(),
+        modules=("fitz", "pptx"),
+    ),
+    "pdftables": EngineSpec(
+        name="pdftables",
+        reads=frozenset({"pdf"}),
+        writes=frozenset({"xlsx"}),
+        binaries=(),
+        modules=("pdfplumber", "openpyxl"),
+    ),
 }

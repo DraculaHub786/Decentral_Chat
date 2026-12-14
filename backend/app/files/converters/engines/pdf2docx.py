@@ -2,6 +2,7 @@
 import asyncio
 import logging
 
+from ..pdf_semantic import add_docx_semantics, pdf_to_pptx
 from ..verify import verify_output
 from .base import BaseEngine, EngineFailed, EngineOutput
 
@@ -49,6 +50,7 @@ class Pdf2DocxEngine(BaseEngine):
 
         try:
             await asyncio.to_thread(_convert)
+            await asyncio.to_thread(add_docx_semantics, str(dest))
         except Exception as err:
             raise EngineFailed(f"pdf2docx failed: {err}") from err
 
@@ -60,4 +62,25 @@ class Pdf2DocxEngine(BaseEngine):
         output.warnings.append(
             "This conversion rebuilds the layout from a PDF and may differ from the original."
         )
+        return output
+
+
+class PdfSlidesEngine(BaseEngine):
+    """PDF to editable PPTX."""
+
+    name = "pdfslides"
+    binaries = ()
+
+    def require(self) -> str:
+        return self.name
+
+    async def run(self, source, target_ext, dest, options):
+        try:
+            await asyncio.to_thread(pdf_to_pptx, str(source), str(dest))
+        except Exception as err:
+            raise EngineFailed(f"PDF to PPTX failed: {err}") from err
+        output = EngineOutput(files=[dest], engine=self.name,
+                              metrics=verify_output(dest, "pptx"))
+        output.warnings.append(
+            "Slides are rebuilt from the PDF; vector graphics and table styling are not kept.")
         return output

@@ -3046,7 +3046,7 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
             ico: ['png', 'jpg', 'jpeg', 'bmp'],
             
             // Documents
-            pdf: ['docx', 'txt', 'html', 'md', 'rtf'],
+            pdf: ['docx', 'pptx', 'txt', 'html', 'md', 'rtf'],
             docx: ['pdf', 'txt', 'html', 'md', 'rtf'],
             doc: ['pdf', 'txt', 'html', 'docx'],
             pptx: ['pdf', 'txt', 'html', 'docx'],

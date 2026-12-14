@@ -5,7 +5,8 @@ from .ffmpeg import FFmpegEngine
 from .img2pdf_engine import Img2PdfEngine
 from .libreoffice import LibreOfficeEngine
 from .pandoc import PandocEngine
-from .pdf2docx import Pdf2DocxEngine
+from .pdf2docx import Pdf2DocxEngine, PdfSlidesEngine
+from .pdftables import PdfTablesEngine
 from .poppler import PopplerEngine
 from .raster import RasterEngine
 
@@ -18,6 +19,8 @@ _REGISTRY = {
     "img2pdf": Img2PdfEngine,
     "pdf2docx": Pdf2DocxEngine,
     "archive": ArchiveEngine,
+    "pdfslides": PdfSlidesEngine,
+    "pdftables": PdfTablesEngine,
 }
 
 _instances = {}

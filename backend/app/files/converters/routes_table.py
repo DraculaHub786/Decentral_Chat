@@ -86,6 +86,8 @@ def _build_routes() -> List[Route]:
     # PDF -> editable (Tier C: reconstructive, user is warned)
     add("pdf", "docx", ["pdf2docx", "libreoffice"], TIER_C,
         {"page_range": "string"}, ["reconstructed_layout"])
+    add("pdf", "pptx", ["pdfslides"], TIER_C, {}, ["reconstructed_layout"])
+    add("pdf", "xlsx", ["pdftables"], TIER_C, {}, ["reconstructed_layout"])
     for dst in ("txt", "html"):
         add("pdf", dst, ["poppler"], TIER_C, {"page_range": "string"}, ["reconstructed_layout"])
     for dst in ("png", "jpg"):

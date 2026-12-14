@@ -10,6 +10,8 @@ Pillow>=12.2.0
 PyPDF2>=3.0.1
 pdf2docx>=0.5.13  # CRITICAL: For PDF to DOCX with images support
 img2pdf>=0.5.1    # Lossless image -> PDF (JPEG bytes are embedded, not re-encoded)
+pdfplumber>=0.11    # PDF tables -> XLSX
+openpyxl>=3.1
 
 # ========================================
 # System binaries required by the v2 converter engines
