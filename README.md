@@ -78,8 +78,8 @@ cd Decentral_Chat
 
 ```bash
 cd frontend
-npm install
-npm run build
+pnpm install
+pnpm run build
 cd ..
 ```
 
@@ -135,7 +135,7 @@ INFO decentral_chat_server: Listening on http://0.0.0.0:8080
 
 Open **`http://localhost:8080`** in your browser (or visit `/api` for the route manifest and `/health` for health status).
 
-For live frontend HMR during development, run `npm run dev` in `frontend/` (proxies `/api` and `/health` to `http://127.0.0.1:8080`).
+For live frontend HMR during development, run `pnpm dev` in `frontend/` (proxies `/api` and `/health` to `http://127.0.0.1:8080`).
 
 ---
 
