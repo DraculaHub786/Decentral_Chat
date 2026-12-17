@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.files.converters import dispatch, jobs, settings, workspace
+from converter_py import dispatch, jobs, settings, workspace
 
 failures = []
 

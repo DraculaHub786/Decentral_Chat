@@ -8,8 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.files.converters import jobs, queue as queue_mod, settings
-from app.files.converters import workspace as workspace_mod
+from converter_py import jobs, queue as queue_mod, settings
+from converter_py import workspace as workspace_mod
 
 
 class FakeRequest:

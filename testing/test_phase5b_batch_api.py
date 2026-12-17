@@ -1,33 +1,14 @@
-"""Phase 5b: batch conversion over real HTTP.
-
-Two PNGs in, one ZIP out, with the failure path and ownership checks covered.
-The point is to drive the actual aiohttp handlers, not the helpers they call.
-"""
-import asyncio
+"""Phase 5b: batch conversion over live Rust HTTP."""
 import io
 import sys
+import time
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "backend"))
-
-from aiohttp import FormData, web
-from aiohttp.test_utils import TestClient, TestServer
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import requests
 from PIL import Image
-
-from app.files.converters import batch as conv_batch
-from app.files.converters import jobs, queue as queue_mod, routes as conv_routes
-
-CURRENT_USER = {"id": "batch-user"}
-
-
-async def fake_current_user(request):
-    return CURRENT_USER["id"]
-
-
-conv_routes._current_user = fake_current_user
-conv_batch.routes._current_user = fake_current_user
+from _rust_harness import rust_server
 
 
 def make_png(color):
@@ -36,13 +17,14 @@ def make_png(color):
     return buf.getvalue()
 
 
-def build_app():
-    app = web.Application()
-    app.router.add_post("/api/files/batch", conv_batch.batch_convert_handler)
-    app.router.add_get("/api/files/batch/{batch_id}", conv_batch.batch_status_handler)
-    app.router.add_get("/api/files/batch/{batch_id}/result",
-                       conv_batch.batch_result_handler)
-    return app
+def register_user(base, username):
+    r = requests.post(
+        f"{base}/api/auth/register",
+        json={"username": username, "password": "Password123!", "email": f"{username}@example.com"},
+        timeout=10,
+    )
+    assert r.status_code in (200, 201), r.text
+    return r.json()["token"]
 
 
 def check(label, condition):
@@ -51,106 +33,90 @@ def check(label, condition):
         raise AssertionError(label)
 
 
-async def post_batch(client, files, target):
-    form = FormData()
-    form.add_field("target", target)
-    for name, payload in files:
-        form.add_field("file", payload, filename=name,
-                       content_type="application/octet-stream")
-    return await client.post("/api/files/batch", data=form)
+def post_batch(base, headers, files, target):
+    mfiles = [("file", (name, payload, "application/octet-stream")) for name, payload in files]
+    return requests.post(
+        f"{base}/api/files/batch",
+        headers=headers,
+        data={"target": target},
+        files=mfiles,
+        timeout=20,
+    )
 
 
-async def wait_batch(client, batch_id, timeout=30.0):
-    deadline = asyncio.get_running_loop().time() + timeout
+def wait_batch(base, headers, batch_id, timeout=30.0):
+    deadline = time.time() + timeout
     last = None
-    while asyncio.get_running_loop().time() < deadline:
-        resp = await client.get("/api/files/batch/" + batch_id)
-        last = await resp.json()
-        if last.get("state") in (jobs.DONE, jobs.FAILED):
+    while time.time() < deadline:
+        resp = requests.get(f"{base}/api/files/batch/{batch_id}", headers=headers, timeout=5)
+        last = resp.json()
+        if last.get("state") in ("done", "failed"):
             return last
-        await asyncio.sleep(0.15)
+        time.sleep(0.15)
     raise AssertionError("batch never finished; last=" + repr(last))
 
 
-async def main():
-    queue_mod.reset_queue()
-    q = queue_mod.get_queue(backend="memory")
-    workers = jobs.start_inline_workers(q)
+def main():
+    with rust_server() as base:
+        tok_owner = register_user(base, f"batch_owner_{int(time.time())}")
+        tok_intruder = register_user(base, f"batch_intr_{int(time.time())}")
+        h_owner = {"Authorization": f"Bearer {tok_owner}"}
+        h_intr = {"Authorization": f"Bearer {tok_intruder}"}
 
-    try:
-        async with TestClient(TestServer(build_app())) as client:
-            # 1. Two files, one target -> one batch, two jobs
-            resp = await post_batch(
-                client,
-                [("red.png", make_png((255, 0, 0))),
-                 ("blue.png", make_png((0, 0, 255)))],
-                "jpg",
-            )
-            body = await resp.json()
-            check("batch accepted 202", resp.status == 202)
-            check("two job ids returned", len(body["job_ids"]) == 2)
-            batch_id = body["batch_id"]
+        # 1. Two files, one target -> one batch, two jobs
+        resp = post_batch(
+            base,
+            h_owner,
+            [("red.png", make_png((255, 0, 0))), ("blue.png", make_png((0, 0, 255)))],
+            "jpg",
+        )
+        body = resp.json()
+        check("batch accepted 202", resp.status_code == 202)
+        check("two job ids returned", len(body["job_ids"]) == 2)
+        batch_id = body["batch_id"]
 
-            status = await wait_batch(client, batch_id)
-            check("batch rolled up to done", status["state"] == jobs.DONE)
-            check("total is 2", status["total"] == 2)
-            check("both done", status["done"] == 2)
+        status = wait_batch(base, h_owner, batch_id)
+        check("batch rolled up to done", status["state"] == "done")
+        check("total is 2", status["total"] == 2)
+        check("both done", status["done"] == 2)
 
-            # One shared token for the whole batch: the ZIP is one deliverable,
-            # so per-file tokens (which differ) cannot all match.
-            token = status["result_token"]
-            check("shared batch token present", bool(token))
-            check("per-file tokens are not the batch token",
-                  all(f["result_token"] != token for f in status["files"]))
+        token = status["result_token"]
+        check("shared batch token present", bool(token))
+        check("per-file tokens are not the batch token", all(f["result_token"] != token for f in status["files"]))
 
-            # 2. Wrong token -> 403
-            denied = await client.get(
-                "/api/files/batch/" + batch_id + "/result?token=nope")
-            check("bad token rejected 403", denied.status == 403)
+        # 2. Wrong token -> 403
+        denied = requests.get(f"{base}/api/files/batch/{batch_id}/result?token=nope", headers=h_owner, timeout=5)
+        check("bad token rejected 403", denied.status_code == 403)
 
-            # 3. Correct token -> one ZIP with both results plus a manifest
-            ok = await client.get(
-                "/api/files/batch/" + batch_id + "/result?token=" + token)
-            blob = await ok.read()
-            check("result 200", ok.status == 200)
-            check("result is a zip", blob[:2] == b"PK")
+        # 3. Correct token -> one ZIP with both results plus manifest
+        ok = requests.get(f"{base}/api/files/batch/{batch_id}/result?token={token}", headers=h_owner, timeout=15)
+        blob = ok.content
+        check("result 200", ok.status_code == 200)
+        check("result is a zip", blob[:2] == b"PK")
 
-            with zipfile.ZipFile(io.BytesIO(blob)) as bundle:
-                names = bundle.namelist()
-            print("      zip entries:", names)
-            check("manifest included", "manifest.json" in names)
-            jpgs = [n for n in names if n.lower().endswith(".jpg")]
-            check("two converted files", len(jpgs) == 2)
+        with zipfile.ZipFile(io.BytesIO(blob)) as bundle:
+            names = bundle.namelist()
+        print("      zip entries:", names)
+        check("manifest included", "manifest.json" in names)
+        check("two converted files", len([n for n in names if n.lower().endswith(".jpg")]) == 2)
 
-            # 4. Second collection is refused (single use)
-            again = await client.get(
-                "/api/files/batch/" + batch_id + "/result?token=" + token)
-            check("batch result is single-use", again.status in (403, 404, 409, 410))
+        # 4. Single-use result token
+        again = requests.get(f"{base}/api/files/batch/{batch_id}/result?token={token}", headers=h_owner, timeout=5)
+        check("batch result is single-use", again.status_code in (403, 404, 409, 410))
 
-            # 5. Mixed batch: one good file, one unsupported -> whole batch rejected
-            bad = await post_batch(
-                client,
-                [("ok.png", make_png((1, 2, 3))), ("weird.xyz", b"junk")],
-                "jpg",
-            )
-            bad_body = await bad.json()
-            check("mixed batch rejected", bad.status == 400)
-            check("rejection is E_UNSUPPORTED",
-                  bad_body.get("code") == "E_UNSUPPORTED")
-            check("nothing half-queued", bad_body.get("job_ids") is None)
+        # 5. Mixed batch rejected atomically
+        bad = post_batch(base, h_owner, [("ok.png", make_png((1, 2, 3))), ("weird.xyz", b"junk")], "jpg")
+        bad_body = bad.json()
+        check("mixed batch rejected", bad.status_code == 400)
+        check("rejection is E_UNSUPPORTED", bad_body.get("code") == "E_UNSUPPORTED")
+        check("nothing half-queued", bad_body.get("job_ids") is None)
 
-            # 6. Another user cannot read the batch
-            CURRENT_USER["id"] = "intruder"
-            steal = await client.get("/api/files/batch/" + batch_id)
-            check("cross-user status is 404", steal.status == 404)
-            CURRENT_USER["id"] = "batch-user"
-
-    finally:
-        for task in workers:
-            task.cancel()
-        await asyncio.gather(*workers, return_exceptions=True)
+        # 6. Cross-user isolation
+        steal = requests.get(f"{base}/api/files/batch/{batch_id}", headers=h_intr, timeout=5)
+        check("cross-user status is 404", steal.status_code == 404)
 
     print("\nPHASE 5b BATCH API OK")
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    main()

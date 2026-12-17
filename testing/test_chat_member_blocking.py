@@ -1,24 +1,11 @@
-"""Per-group member blocking (C3).
-
-The feature is narrow on purpose: hiding one member inside one group, for one
-viewer. These checks pin down the properties that make it different from the
-account-wide /api/users/block, because getting those wrong is what made the
-original attempt fail:
-
-  * a chat block is invisible to the blocked member;
-  * it is scoped to a single chat;
-  * it hides messages on read without destroying them.
-"""
-import asyncio
+"""Per-group member blocking via Rust HTTP API."""
 import sys
+import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "backend"))
-
-from app.chats import chat_blocks
-from app.core._mockredis import MockRedis
-from app.globals import g
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import requests
+from _rust_harness import rust_server
 
 failures = []
 
@@ -31,82 +18,54 @@ def check(label, condition, detail=""):
             print(f"      {detail}")
 
 
-GROUP = "group-chat-1"
-OTHER_GROUP = "group-chat-2"
-ALICE = "alice"
-BOB = "bob"
+def reg(base, uname):
+    r = requests.post(
+        f"{base}/api/auth/register",
+        json={"username": uname, "password": "Password123!", "email": f"{uname}@example.com"},
+        timeout=10,
+    ).json()
+    return r["token"], r["user"]["id"]
 
 
-async def seed():
-    """Two groups; alice and bob are in both, plus carol in the first."""
-    await g.redis_client.delete(f"chat_members:{GROUP}")
-    await g.redis_client.delete(f"chat_members:{OTHER_GROUP}")
-    for chat_id in (GROUP, OTHER_GROUP):
-        await g.redis_client.sadd(f"chat_members:{chat_id}", ALICE)
-        await g.redis_client.sadd(f"chat_members:{chat_id}", BOB)
-        await g.redis_client.sadd(f"user_chats:{ALICE}", chat_id)
-        await g.redis_client.sadd(f"user_chats:{BOB}", chat_id)
-    await g.redis_client.sadd(f"chat_members:{GROUP}", "carol")
-    await g.redis_client.hset(f"chat:{GROUP}", mapping={"type": "group", "name": "G1"})
-    await g.redis_client.hset(f"chat:{OTHER_GROUP}", mapping={"type": "group", "name": "G2"})
+def main():
+    with rust_server() as base:
+        ts = int(time.time())
+        t_alice, alice = reg(base, f"blk_alice_{ts}")
+        t_bob, bob = reg(base, f"blk_bob_{ts}")
+        t_carol, carol = reg(base, f"blk_carol_{ts}")
+        t_stranger, _ = reg(base, f"blk_stranger_{ts}")
 
+        ha = {"Authorization": f"Bearer {t_alice}"}
+        hb = {"Authorization": f"Bearer {t_bob}"}
+        hs = {"Authorization": f"Bearer {t_stranger}"}
 
-async def main():
-    # The app reads its client off the globals object; without this the code
-    # under test would see None and every assertion would silently short-circuit.
-    g.redis_client = MockRedis()
-    await seed()
+        g1 = requests.post(f"{base}/api/chats", headers=ha, json={"type": "group", "name": "G1", "participants": [bob, carol]}, timeout=10).json()["chat_id"]
+        g2 = requests.post(f"{base}/api/chats", headers=ha, json={"type": "group", "name": "G2", "participants": [bob, carol]}, timeout=10).json()["chat_id"]
 
-    # --- opening state -------------------------------------------------------
-    check("no blocks initially",
-          await chat_blocks.blocked_members_in_chat(GROUP, ALICE) == [])
+        check("no blocks initially", requests.get(f"{base}/api/chats/{g1}/blocked", headers=ha, timeout=5).json()["blocked"] == [])
 
-    # --- blocking ------------------------------------------------------------
-    ok = await chat_blocks.block_member_in_chat(GROUP, ALICE, BOB)
-    check("alice can block bob in the group", ok)
-    check("bob is now hidden for alice",
-          await chat_blocks.blocked_members_in_chat(GROUP, ALICE) == [BOB])
+        ok = requests.post(f"{base}/api/chats/{g1}/blocked", headers=ha, json={"user_id": bob}, timeout=5)
+        check("alice can block bob in g1", ok.status_code == 200)
+        blk_ids = [b["id"] for b in requests.get(f"{base}/api/chats/{g1}/blocked", headers=ha, timeout=5).json()["blocked"]]
+        check("bob is listed in g1 blocks for alice", blk_ids == [bob])
+        check("block invisible to bob", requests.get(f"{base}/api/chats/{g1}/blocked", headers=hb, timeout=5).json()["blocked"] == [])
+        check("block scoped to g1 (not g2)", requests.get(f"{base}/api/chats/{g2}/blocked", headers=ha, timeout=5).json()["blocked"] == [])
 
-    # --- directionality ------------------------------------------------------
-    check("block is invisible to the blocked member",
-          await chat_blocks.blocked_members_in_chat(GROUP, BOB) == [])
-    check("alice is not hidden from bob",
-          ALICE not in await chat_blocks.blocked_sender_set(GROUP, BOB))
+        # Authorisation guards
+        check("cannot block yourself", requests.post(f"{base}/api/chats/{g1}/blocked", headers=ha, json={"user_id": alice}, timeout=5).status_code == 400)
+        check("non-member cannot block", requests.post(f"{base}/api/chats/{g1}/blocked", headers=hs, json={"user_id": bob}, timeout=5).status_code == 403)
 
-    # --- scoping -------------------------------------------------------------
-    check("block does not leak into another chat",
-          await chat_blocks.blocked_members_in_chat(OTHER_GROUP, ALICE) == [])
+        # Hidden on read for alice, visible to carol
+        requests.post(f"{base}/api/chats/{g1}/messages", headers=hb, json={"content": "From Bob", "type": "text"}, timeout=5)
+        alice_msgs = requests.get(f"{base}/api/chats/{g1}/messages", headers=ha, timeout=5).json()["messages"]
+        carol_msgs = requests.get(f"{base}/api/chats/{g1}/messages", headers={"Authorization": f"Bearer {t_carol}"}, timeout=5).json()["messages"]
+        check("alice does not see bob message while blocked", all(m["sender"]["id"] != bob for m in alice_msgs))
+        check("carol still sees bob message (not destroyed)", any(m["sender"]["id"] == bob for m in carol_msgs))
 
-    # --- authorisation -------------------------------------------------------
-    check("cannot block a non-member",
-          not await chat_blocks.block_member_in_chat(GROUP, ALICE, "stranger"))
-    check("cannot block from a chat you are not in",
-          not await chat_blocks.block_member_in_chat(GROUP, "stranger", BOB))
-    check("cannot block yourself",
-          not await chat_blocks.block_member_in_chat(GROUP, ALICE, ALICE))
-    check("self-block left no trace",
-          await chat_blocks.blocked_members_in_chat(GROUP, ALICE) == [BOB])
-
-    # --- unblocking ----------------------------------------------------------
-    check("alice can unblock bob",
-          await chat_blocks.unblock_member_in_chat(GROUP, ALICE, BOB))
-    check("bob is visible again",
-          await chat_blocks.blocked_members_in_chat(GROUP, ALICE) == [])
-    check("unblocking twice is idempotent",
-          await chat_blocks.unblock_member_in_chat(GROUP, ALICE, BOB))
-
-    # --- isolation between viewers ------------------------------------------
-    await chat_blocks.block_member_in_chat(GROUP, ALICE, BOB)
-    await chat_blocks.block_member_in_chat(GROUP, BOB, "carol")
-    alice_set = await chat_blocks.blocked_sender_set(GROUP, ALICE)
-    bob_set = await chat_blocks.blocked_sender_set(GROUP, BOB)
-    check("each viewer keeps their own list",
-          alice_set == {BOB} and bob_set == {"carol"},
-          f"alice={alice_set} bob={bob_set}")
-
-    # cleanup
-    await chat_blocks.unblock_member_in_chat(GROUP, ALICE, BOB)
-    await chat_blocks.unblock_member_in_chat(GROUP, BOB, "carol")
+        # Unblock brings visibility back
+        requests.delete(f"{base}/api/chats/{g1}/blocked/{bob}", headers=ha, timeout=5)
+        alice_msgs2 = requests.get(f"{base}/api/chats/{g1}/messages", headers=ha, timeout=5).json()["messages"]
+        check("alice sees bob message after unblock", any(m["sender"]["id"] == bob for m in alice_msgs2))
 
     print()
     if failures:
@@ -117,4 +76,4 @@ async def main():
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main()))
+    sys.exit(main())

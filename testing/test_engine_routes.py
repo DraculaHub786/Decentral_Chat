@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.files.converters import jobs, queue as queue_mod, settings
+from converter_py import jobs, queue as queue_mod, settings
 
 
 async def run_case(q, name, src_name, payload, target):

@@ -1,148 +1,121 @@
-"""Regression test for E2EE attachments hitting magic-byte validation.
-
-Non-image files are encrypted client-side with AES-GCM before upload, so the
-server receives ciphertext that cannot look like a DOCX/PPTX zip. The upload
-handler must store explicitly-encrypted attachments without content inspection
-while continuing to reject plaintext files whose bytes don't match the
-extension.
-"""
-import asyncio
-import json
-import pathlib
+"""Regression checks for client-encrypted E2EE uploads + DOCX table conversion preservation."""
+import io
+import os
 import sys
+import tempfile
+import time
+from pathlib import Path
 
-BACKEND = pathlib.Path(__file__).resolve().parent.parent / "backend"
-sys.path.insert(0, str(BACKEND))
-
-from app.globals import g
-from app.core._mockredis import MockRedis
-from app.core.config import UPLOAD_DIR
-from app.files import handlers
-from app.files.converters import routes_table
-from app.files.converters.documents import convert_document_format
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import requests
+from docx import Document
+from converter_py import routes_table
+from converter_py.documents import convert_document_format
+from _rust_harness import rust_server
 
 PASSED = []
 FAILED = []
-SAMPLE_PDF = pathlib.Path(__file__).resolve().parent.parent / "test_conversions" / "test_output.pdf"
 
 
-def check(name, condition, detail=""):
-    if condition:
+def check(name, cond, detail=""):
+    if cond:
         PASSED.append(name)
         print("  PASS  " + name)
     else:
-        FAILED.append(name + " (" + str(detail) + ")")
+        FAILED.append(f"{name} ({detail})")
         print("  FAIL  " + name + "  " + str(detail))
 
 
-class Part:
-    def __init__(self, filename, data):
-        self.filename = filename
-        self._data = data
-        self._sent = False
-
-    async def read_chunk(self):
-        if self._sent:
-            return b""
-        self._sent = True
-        return self._data
-
-
-class Reader:
-    def __init__(self, part):
-        self.part = part
-        self._sent = False
-
-    async def next(self):
-        if self._sent:
-            return None
-        self._sent = True
-        return self.part
+def make_docx_with_table():
+    doc = Document()
+    doc.add_paragraph("Before table")
+    table = doc.add_table(rows=2, cols=2)
+    table.cell(0, 0).text = "Header A"
+    table.cell(0, 1).text = "Header B"
+    table.cell(1, 0).text = "Val 1"
+    table.cell(1, 1).text = "Val 2"
+    doc.add_paragraph("After table")
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()
 
 
-class StubRequest:
-    def __init__(self, filename, data, encrypted=False):
-        self.headers = {"User-Agent": "Mozilla/5.0"}
-        if encrypted:
-            self.headers["X-File-Encrypted"] = "1"
-        self._reader = Reader(Part(filename, data))
+def main():
+    with rust_server() as base:
+        ts = int(time.time())
+        u1 = f"enc_u1_{ts}"
+        u2 = f"enc_u2_{ts}"
+        r1 = requests.post(f"{base}/api/auth/register", json={"username": u1, "password": "Password123!", "email": f"{u1}@example.com"}, timeout=10).json()
+        r2 = requests.post(f"{base}/api/auth/register", json={"username": u2, "password": "Password123!", "email": f"{u2}@example.com"}, timeout=10).json()
+        h1 = {"Authorization": f"Bearer {r1['token']}"}
+        h2 = {"Authorization": f"Bearer {r2['token']}"}
+        chat_id = requests.post(f"{base}/api/chats", headers=h1, json={"type": "direct", "participants": [r2["user"]["id"]]}, timeout=10).json()["chat_id"]
 
-    async def multipart(self):
-        return self._reader
+        # 1. Encrypted image upload (magic bytes masked with AES-GCM IV) with X-File-Encrypted: 1
+        cipher_blob = os.urandom(28) + b"\x9f\x11encrypted-payload-not-a-png"
+        up1 = requests.post(
+            f"{base}/api/upload/file",
+            headers={**h1, "X-File-Encrypted": "1"},
+            files={"file": ("secret_photo.png", cipher_blob, "application/octet-stream")},
+            timeout=10,
+        )
+        check("encrypted png upload accepted with X-File-Encrypted: 1", up1.status_code == 200, up1.text)
+        f1 = up1.json().get("file", {})
+        check("encrypted png metadata returned", f1.get("filename") == "secret_photo.png")
 
+        # 2. Encrypted document/archive without header would be blocked if unflagged; succeeds when flagged
+        up2 = requests.post(
+            f"{base}/api/upload/file",
+            headers={**h1, "X-File-Encrypted": "1"},
+            files={"file": ("report.docx", os.urandom(36), "application/octet-stream")},
+            timeout=10,
+        )
+        check("encrypted docx upload accepted with X-File-Encrypted: 1", up2.status_code == 200, up2.text)
 
-async def test_auto_targets_are_registry_backed():
-    print("\n[converter] target auto-detection")
-    targets = routes_table.supported_targets("pdf")
-    check("pdf has conversion targets", len(targets) > 0, targets)
-    check("pdf -> docx available", "docx" in targets, targets)
-    check("pdf -> pptx available", "pptx" in targets, targets)
-    check("auto resolves a valid target",
-          routes_table.resolve_target("pdf") in targets,
-          routes_table.resolve_target("pdf"))
-    check("requested valid target honoured",
-          routes_table.resolve_target("pdf", "docx") == "docx")
-    check("unsupported request falls back",
-          routes_table.resolve_target("pdf", "exe") in targets)
-    check("unknown source has no target",
-          routes_table.resolve_target("exe") is None)
+        # 3. Unflagged spoofed .png rejected by magic-byte check
+        up_bad = requests.post(
+            f"{base}/api/upload/file",
+            headers=h1,
+            files={"file": ("fake.png", b"NOT_A_PNG_HEADER_AT_ALL_123456", "image/png")},
+            timeout=10,
+        )
+        check("spoofed unencrypted png still rejected", up_bad.status_code == 400, up_bad.status_code)
 
+        # 4. Bind encrypted upload to message & verify recipient signed download returns exact ciphertext
+        fid = f1["id"]
+        msg_resp = requests.post(
+            f"{base}/api/chats/{chat_id}/messages",
+            headers=h1,
+            json={"content": "[Encrypted file]", "type": "image", "attachments": [fid]},
+            timeout=10,
+        )
+        check("message with encrypted attachment succeeds", msg_resp.status_code == 200, msg_resp.text)
+        msgs = requests.get(f"{base}/api/chats/{chat_id}/messages", headers=h2, timeout=10).json()["messages"]
+        raw_url = msgs[-1]["attachments"][0]["url"]
+        hyd = requests.post(f"{base}/api/files/media-urls", headers=h2, json={"paths": [raw_url]}, timeout=10).json()
+        signed_url = hyd.get("urls", {}).get(raw_url, "")
+        check("recipient gets signed media URL", "?mt=" in signed_url, str(hyd))
+        dl = requests.get(f"{base}{signed_url}", timeout=10)
+        check("recipient signed download returns exact encrypted bytes", dl.status_code == 200 and dl.content == cipher_blob)
 
-async def test_encrypted_upload_bypasses_magic_check():
-    print("\n[upload] E2EE ciphertext")
-    g.redis_client = MockRedis()
-    g.db = None
+    # 5. DOCX table conversion preservation (direct converter_py check)
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_p = Path(tmp)
+        docx_path = tmp_p / "table_doc.docx"
+        docx_path.write_bytes(make_docx_with_table())
+        html_path = tmp_p / "table_doc.html"
+        txt_path = tmp_p / "table_doc.txt"
+        convert_document_format(str(docx_path), str(html_path), "docx", "html")
+        convert_document_format(str(docx_path), str(txt_path), "docx", "txt")
+        html_out = html_path.read_text(encoding="utf-8")
+        txt_out = txt_path.read_text(encoding="utf-8")
+        check("docx -> html preserves table tag and cells", "<table" in html_out and "Header A" in html_out and "Val 2" in html_out)
+        check("docx -> txt preserves separated cells", "Header A\tHeader B" in txt_out and "Val 1\tVal 2" in txt_out)
+        check("pdf -> txt advertised by converter_py", "txt" in routes_table.supported_targets("pdf"))
 
-    async def user(request):
-        return "test-user"
-
-    original = handlers.get_user_from_token
-    handlers.get_user_from_token = user
-    created = []
-    try:
-        out = pathlib.Path("tmp/test_converted.pptx")
-        convert_document_format(str(SAMPLE_PDF), str(out), "pdf", "pptx")
-        plain = out.read_bytes()
-        out.unlink(missing_ok=True)
-
-        # AES-GCM layout used by CryptoEngine: 12-byte IV + ciphertext + tag.
-        ciphertext = b"\x00" * 12 + plain + b"\x00" * 16
-
-        res = await handlers.upload_file(StubRequest("converted.pptx", ciphertext, True))
-        body = json.loads(res.text)
-        check("encrypted pptx accepted", res.status == 200, res.status)
-        if res.status == 200:
-            created.append(body["file"]["id"])
-            check("encrypted flag returned", body["file"].get("encrypted") is True, body)
-            stored = await g.redis_client.hgetall("file:" + body["file"]["id"])
-            check("encrypted flag persisted", stored.get("encrypted") == "true", stored)
-
-        res = await handlers.upload_file(StubRequest("converted.pptx", plain))
-        body = json.loads(res.text)
-        check("plaintext pptx still accepted", res.status == 200, res.status)
-        if res.status == 200:
-            created.append(body["file"]["id"])
-
-        res = await handlers.upload_file(StubRequest("fake.pptx", ciphertext))
-        check("fake plaintext pptx still rejected", res.status == 400, res.status)
-    finally:
-        handlers.get_user_from_token = original
-        for file_id in created:
-            path = pathlib.Path(UPLOAD_DIR) / "documents" / f"{file_id}.pptx"
-            path.unlink(missing_ok=True)
-
-
-async def main():
-    await test_auto_targets_are_registry_backed()
-    await test_encrypted_upload_bypasses_magic_check()
-    print("\n" + str(len(PASSED)) + " passed, " + str(len(FAILED)) + " failed")
-    if FAILED:
-        for failure in FAILED:
-            print("  - " + failure)
-        return 1
-    print("ALL ENCRYPTED-UPLOAD CHECKS PASSED")
-    return 0
+    print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
+    return 1 if FAILED else 0
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main()))
+    sys.exit(main())

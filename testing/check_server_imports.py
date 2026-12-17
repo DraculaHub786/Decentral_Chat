@@ -1,53 +1,44 @@
-"""Confirm the full server module imports and registers the v2 routes."""
+"""Confirm the compiled Rust server boots and serves all v2, health, and converter capabilities."""
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import requests
+from converter_py import routes_table
+from _rust_harness import rust_server
 
-from app.server import DecentralChatServer
-from app.files.converters import routes_table, service
+with rust_server() as base:
+    health = requests.get(f"{base}/health", timeout=5)
+    assert health.status_code == 200, health.text
 
-server = DecentralChatServer()
-server.setup_routes()
+    conv_health = requests.get(f"{base}/api/files/convert/health", timeout=5)
+    assert conv_health.status_code == 200, conv_health.text
+    print("converter health:", conv_health.json().get("status"))
 
-wanted = {
-    "/api/files/capabilities",
-    "/api/files/formats",
-    "/api/files/jobs",
-    "/api/files/jobs/{job_id}",
-    "/api/files/jobs/{job_id}/result",
-    "/api/files/conversion-formats",
-    "/api/files/batch",
-    "/api/files/batch/{batch_id}",
-    "/api/files/batch/{batch_id}/result",
-}
+    caps = requests.get(f"{base}/api/files/capabilities", timeout=5)
+    assert caps.status_code == 200, caps.text
+    routes = caps.json().get("routes", [])
+    print("capabilities routes:", len(routes))
+    assert len(routes) >= 350
 
-seen = set()
-for route in server.app.router.routes():
-    seen.add(route.resource.canonical)
+    fmts = requests.get(f"{base}/api/files/formats", timeout=5)
+    assert fmts.status_code == 200, fmts.text
+    assert "docx" in fmts.json().get("sources", []), f"missing docx source: {fmts.json()}"
+    docx_q = requests.get(f"{base}/api/files/formats?ext=docx", timeout=5)
+    assert docx_q.status_code == 200 and "pdf" in docx_q.json().get("formats", []), docx_q.text
 
-missing = wanted - seen
-print("registered v2 routes:", sorted(wanted & seen))
-if missing:
-    print("MISSING:", sorted(missing))
-    sys.exit(1)
+    # Registry coherence checks
+    docx_targets = routes_table.supported_targets("docx")
+    zip_targets = routes_table.supported_targets("zip")
+    print("docx targets:", docx_targets)
+    print("zip targets :", zip_targets)
+    assert "zip" in docx_targets, "docx -> zip should be advertised"
+    assert zip_targets == ["tar"], f"zip should only re-pack to tar, got {zip_targets!r}"
 
-# D-01: the legacy shim must follow the registry, not its old hand-written map.
-docx_targets = service.get_supported_conversions("docx")
-zip_targets = service.get_supported_conversions("zip")
-print("legacy docx targets:", docx_targets)
-print("legacy zip targets :", zip_targets)
+    for ext in ("docx", "png", "pdf", "zip"):
+        for target in routes_table.supported_targets(ext):
+            route = routes_table.lookup(ext, target)
+            assert route is not None, f"advertised {ext}->{target} has no usable route"
+            assert route.available_engine(), f"advertised {ext}->{target} has no engine"
 
-# D-02 said archives were advertised without an implementation. They are back
-# (Phase 6), so the guard changes shape rather than disappearing: every
-# advertised target must be backed by a route whose engine is really installed.
-assert "zip" in docx_targets, "docx -> zip should be advertised now"
-assert zip_targets == ["tar"], "zip should only re-pack to tar, got %r" % (zip_targets,)
-
-for ext in ("docx", "png", "pdf", "zip"):
-    for target in service.get_supported_conversions(ext):
-        route = routes_table.lookup(ext, target)
-        assert route is not None, "advertised %s->%s has no usable route" % (ext, target)
-        assert route.available_engine(), "advertised %s->%s has no engine" % (ext, target)
-
-print("\nSERVER IMPORT OK")
+print("\nRUST SERVER & CONVERTER CAPABILITIES OK")

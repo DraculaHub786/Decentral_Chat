@@ -57,3 +57,9 @@ Thumbs.db
 # Scratch / temporary debug scripts
 tmp/
 converter-fix-v2.patch
+
+# Rust & Node / React build artifacts
+backend/target/
+backend/work/
+frontend/node_modules/
+frontend/dist/

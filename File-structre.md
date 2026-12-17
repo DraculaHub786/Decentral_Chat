@@ -1,10 +1,10 @@
-# DecentralChat — Target Project Structure & Migration Plan
+# DecentralChat — Project Structure & Architecture History
 
-This maps every function currently in your 7,311-line `server.py` and 15,802-line `index.html` to a specific new file, plus a safe, incremental order to do the split in (you should never have a moment where the app doesn't run).
+> **Current Architecture (`v0.3.0+`)**: DecentralChat now runs on a **Rust (`axum` + `tokio`)** backend in `backend/src/`, a **React 18 + Vite 5** frontend in `frontend/src/`, and a standalone **Python converter worker** in `backend/converter_py/` (375 routes). See `README.md` for the current directory tree and build commands. The original Python (`aiohttp`) + Vanilla JS layout planned below is preserved on branch `legacy/python-js`.
 
 ---
 
-## Backend target structure
+## Historical v0.1–v0.2 Python Split Plan (Archived on `legacy/python-js`)
 
 ```
 backend/

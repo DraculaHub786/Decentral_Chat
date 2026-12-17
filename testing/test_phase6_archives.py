@@ -12,10 +12,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.files.converters import routes_table, settings
-from app.files.converters import workspace as workspace_mod
-from app.files.converters.engines import get_engine
-from app.files.converters.engines.base import EngineFailed
+from converter_py import routes_table, settings
+from converter_py import workspace as workspace_mod
+from converter_py.engines import get_engine
+from converter_py.engines.base import EngineFailed
 
 
 def fresh_ws(job_id):

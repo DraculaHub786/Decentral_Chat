@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
-from app.files.converters import routes_table, verify, workspace, fidelity
+from converter_py import routes_table, verify, workspace, fidelity
 
 HERE = Path(__file__).resolve().parent
 

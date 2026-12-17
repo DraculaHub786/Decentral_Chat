@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.files.converters.progress import (
+from converter_py.progress import (
     ProgressReporter,
     parse_ffmpeg_time,
     percent_from_elapsed,

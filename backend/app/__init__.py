@@ -1,1 +1,0 @@
-# DecentralChat modular backend package.

@@ -1,356 +1,220 @@
-# DecentralChat 🔒
+# DecentralChat
 
 > **Secure • Decentralized • Private**
 
-A feature-rich, end-to-end encrypted messaging platform with real-time chat, voice/video calls, file sharing, and media conversion.
+A full-featured, end-to-end encrypted messaging platform powered by a **Rust (`axum` + `tokio`) backend**, a **React JS (`vite`) frontend**, and a **375-route Python media & document conversion worker**, with real-time WebSockets, WebRTC voice/video calls, E2EE file sharing, and Redis + Firebase Firestore persistence.
+
+> **Legacy Branch Notice**: The original pre-migration Python (`aiohttp`) + Vanilla JS implementation is preserved intact on the [`legacy/python-js`](../../tree/legacy/python-js) branch.
 
 ---
 
-## 📸 Screenshots
+## Screenshots (Live v0.3.0 — Rust + React)
 
-| Login | Register |
-|-------|----------|
+| Login (Dark) | Register |
+|---|---|
 | ![Login](docs/login.png) | ![Register](docs/register.png) |
 
-| Chat Interface | API Docs |
-|----------------|----------|
-| ![Chat](docs/chat_empty.png) | ![API Docs](docs/api_docs.png) |
+| Desktop Chat (Dark) | Desktop Chat (Light) |
+|---|---|
+| ![Chat Dark](docs/chat_dark.png) | ![Chat Light](docs/chat_light.png) |
+
+| Contacts Split View | Calls History & Detail |
+|---|---|
+| ![Contacts](docs/contacts.png) | ![Calls](docs/calls.png) |
+
+| Integrated 375-Route File Converter | Mobile Responsive View (`390×844`) |
+|---|---|
+| ![Converter](docs/converter.png) | ![Mobile Chat](docs/mobile_chat.png) |
 
 ---
 
-## ✨ Features
+## Features
 
-- **🔐 End‑to‑End Encryption** — ECDH P-256 + AES-GCM 256-bit for messages and files
-- **💬 Real‑Time Messaging** — Instant chat with typing indicators, read receipts, and reply/forward/edit/delete
-- **📞 Voice & Video Calls** — WebRTC-powered one-on-one and group calls with STUN/TURN relay
-- **📎 File Sharing & Conversion** — Upload images, videos, audio, documents; convert between 100+ formats
-- **👥 Group Chats** — Create groups, manage members, administer group info
-- **🔍 Search** — Full-text message search within any chat
-- **🎤 Voice Messages** — Hold-to-record voice messages
-- **😀 Emoji Picker** — NLP-powered search across 2000+ emojis
-- **📱 Mobile‑First UI** — Fully responsive, touch-optimised design
-- **☁️ Multi‑Store** — Redis cache + Firestore persistence for restart safety
-- **🔗 Google Sign‑In** — One-click authentication
-- **📞 Phone Verification** — OTP-based phone number verification via Twilio
+- **End-to-End Encryption (E2EE)** — Web Crypto API ECDH P-256 key agreement + AES-GCM 256-bit client-side encryption for text messages and uploaded attachments (`X-File-Encrypted: 1`), plus signed `?mt=` HMAC media URLs.
+- **Real-Time Messaging** — Rust Tokio WebSocket hub (`/api/ws`) with typing indicators, read receipts, replies, forwarding, edits, delete-for-me / delete-for-all, and message search.
+- **Voice & Video Calls** — WebRTC peer-to-peer 1:1 and multi-party group calls with Google STUN + OpenRelay TURN configuration and real-time call history tracking.
+- **375-Route File Conversion Engine** — Integrated async converter v2 (`/api/files/jobs`) and batch ZIP converter (`/api/files/batch`) supporting documents, PDFs, Office files, raster images, audio, video, and archives.
+- **Multi-Device Responsive UI** — Adaptive 3-pane desktop layout, collapsible tablet workspace, and mobile-first WhatsApp/Telegram dual-screen navigation with native bottom sheets and Dark/Light themes.
+- **Dual Persistence & Graceful Degradation** — Redis + Firebase Firestore sync when configured, falling back automatically to in-memory storage when local services are offline.
+- **Auth & Verification** — Username/email/phone signup, bcrypt hashing, JWT access + rotating refresh tokens, Google OAuth Sign-In, and optional Twilio SMS verification.
 
 ---
 
-## 🧰 Tech Stack
+## Tech Stack
 
-| Layer       | Technology                                                        |
-|-------------|-------------------------------------------------------------------|
-| **Backend** | Python 3, aiohttp, aiohttp-cors, aiohttp-session                 |
-| **Frontend**| Vanilla JavaScript (single-page app in `frontend/index.html`)     |
-| **Database**| Firebase Firestore (primary) + Redis (cache / real‑time state)    |
-| **Auth**    | Firebase Auth, Google OAuth 2.0, bcrypt, JWT                      |
-| **Calls**   | WebRTC (RTCPeerConnection), STUN (Google), TURN (OpenRelay)       |
-| **Storage** | Local filesystem (`uploads/` directory)                           |
-| **Encryption** | Web Crypto API (ECDH + AES-GCM), Fernet                        |
-| **SMS**     | Twilio (optional)                                                 |
-| **Media**   | Pillow, FFmpeg, PyPDF2, python-docx, LibreOffice (optional)       |
+| Layer | Technology |
+|---|---|
+| **Backend Server** | Rust, Axum 0.7, Tokio, Tower-HTTP, Reqwest (`rustls-tls`), `jsonwebtoken`, `bcrypt`, HMAC-SHA256 |
+| **Frontend App** | React 18, Vite 5, Web Crypto API (ECDH P-256 + AES-GCM), WebRTC |
+| **Media & Document Converter** | Standalone Python worker (`backend/converter_py/`): Pillow, FFmpeg, LibreOffice, Pandoc, `pdf2docx`, Poppler, PyPDF2, `python-docx`, `python-pptx`, `openpyxl` |
+| **Database & Cache** | Firebase Firestore (REST v1 OAuth2 sync) + Redis (with in-memory store fallback) |
+| **Storage** | Local filesystem (`backend/uploads/`) with magic-byte validation & path-traversal protection |
 
 ---
 
-## 📋 Requirements
+## Prerequisites
 
-### 1. Python 3.10+
-
-Ensure Python is installed:
-
-```bash
-python --version
-```
-
-### 2. Redis
-
-Redis is used for caching, real‑time state, and WebSocket session data.
-
-- **Windows**: Download from [redis.io/download](https://redis.io/download) or use [Memurai](https://www.memurai.com/)
-- **Linux**: `sudo apt install redis-server`
-- **macOS**: `brew install redis`
-
-Start Redis:
-
-```bash
-redis-server
-```
-
-> ⚠️ Redis is **not strictly required**. The server falls back to an in-memory `MockRedis` if Redis is unavailable — but a real Redis instance is strongly recommended for production.
-
-### 3. Firebase Project
-
-1. Go to [Firebase Console](https://console.firebase.google.com/)
-2. Create a new project (or use an existing one)
-3. Enable **Authentication** (Email/Password + Google)
-4. Enable **Cloud Firestore**
-5. Generate a service account private key:
-   - Project Settings → Service Accounts → Generate New Private Key
-   - Save as `backend/firebase-config.json`
-6. Register a **Web App** to get a Google Client ID for Google Sign-In:
-   - Project Settings → General → Your apps → Add app → Web
-   - Copy the **Client ID** and paste it into `frontend/index.html`:
-     ```js
-     const GOOGLE_CLIENT_ID = 'your-client-id.apps.googleusercontent.com';
-     ```
-
-### 4. Optional Dependencies
-
-| Tool            | Purpose                              | Install Link                                             |
-|-----------------|--------------------------------------|----------------------------------------------------------|
-| **FFmpeg**      | Audio/video conversion & thumbnails  | [ffmpeg.org/download.html](https://ffmpeg.org/download.html) |
-| **LibreOffice** | High-quality document conversion     | [libreoffice.org/download](https://www.libreoffice.org/download) |
-| **Twilio**      | SMS-based phone verification         | [twilio.com](https://www.twilio.com)                     |
+1. **Rust Toolchain** (1.78+ / `cargo`) — [rustup.rs](https://rustup.rs/)
+2. **Node.js & npm** (18+) — [nodejs.org](https://nodejs.org/)
+3. **Python 3.10+** (for `backend/converter_py/` conversion worker & test suite)
+4. **Optional System Conversion Tools**:
+   - **FFmpeg** (audio/video conversion & thumbnails)
+   - **LibreOffice** (high-fidelity Office/PDF document conversion)
+   - **Pandoc / Poppler** (document & PDF raster routes)
+   - **Redis** (optional in development — server falls back cleanly to in-memory store)
 
 ---
 
-## 📦 Installation
+## Installation & Build
 
-### Step 1 — Clone the repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/DraculaHub786/Decentral_Chat.git
 cd Decentral_Chat
 ```
 
-### Step 2 — Set up a Python virtual environment
+### 2. Build the React JS frontend (`frontend/`)
+
+```bash
+cd frontend
+npm install
+npm run build
+cd ..
+```
+
+This emits the production bundle to `frontend/dist/`, which the Rust server serves automatically at `/`.
+
+### 3. Set up the Python converter worker environment
 
 ```bash
 python -m venv .venv
-```
+# Windows:
+.venv\Scripts\activate
+# Linux / macOS:
+source .venv/bin/activate
 
-- **Windows:**
-  ```bash
-  .venv\Scripts\activate
-  ```
-- **Linux / macOS:**
-  ```bash
-  source .venv/bin/activate
-  ```
-
-### Step 3 — Install Python dependencies
-
-```bash
-pip install -r backend/requirements.txt
-```
-
-For enhanced file conversion support:
-
-```bash
 pip install -r backend/requirements-converter.txt
 ```
 
-### Step 4 — Configure environment variables
+### 4. Configure environment & Firebase credentials
 
-Create `backend/.env` with the following:
+Copy `backend/.env.example` to `backend/.env` and customize:
 
 ```env
-SECRET_KEY=your-secret-key-here
-REDIS_URL=redis://localhost:6379
+SECRET_KEY=replace-with-strong-secret
+REDIS_URL=redis://127.0.0.1:6379
 FIREBASE_CRED_PATH=firebase-config.json
 PORT=8080
 
 # Optional — Twilio for phone verification
-TWILIO_ACCOUNT_SID=your-twilio-account-sid
-TWILIO_AUTH_TOKEN=your-twilio-auth-token
-TWILIO_PHONE_NUMBER=+1234567890
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_PHONE_NUMBER=
 ```
 
-> 🔑 Generate a secure `SECRET_KEY`:
-> ```bash
-> python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-> ```
+Place your Firebase service account JSON at `backend/firebase-config.json` (optional in local dev — server runs in local/in-memory mode if absent). To enable Google Sign-In, set `window.GOOGLE_CLIENT_ID` in `frontend/index.html`.
 
-### Step 5 — Place Firebase credentials
-
-Copy your downloaded service account key to:
-
-```
-backend/firebase-config.json
-```
-
-### Step 6 — Update Google Client ID (Frontend)
-
-Open `frontend/index.html` and locate:
-
-```js
-const GOOGLE_CLIENT_ID = '429063225880-ik4tc871593fth7vm8up51e************.apps.googleusercontent.com';
-```
-
-Replace it with your own Google Client ID from the Firebase Web App registration.
-
----
-
-## 🚀 How to Run
-
-### 1. Start Redis (optional but recommended)
-
-```bash
-redis-server
-```
-
-### 2. Run the backend server
+### 5. Build and run the Rust backend (`backend/`)
 
 ```bash
 cd backend
-python server.py
+cargo build --release
+cargo run --release
 ```
 
-The server starts on **`http://0.0.0.0:8080`** by default.
+Expected startup log:
 
-Expected output:
-
-```
-🚀 DecentralChat Server Started Successfully
-🌐 HTTP API: http://0.0.0.0:8080
-🔌 WebSocket: ws://0.0.0.0:8080/api/ws
-💾 Redis: redis://localhost:6379
-🔥 Firebase: ✅ Connected
-📁 Upload Dir: C:/.../uploads
+```text
+INFO decentral_chat_server: DecentralChat Rust server starting on port 8080
+INFO decentral_chat_server: Frontend directory: .../frontend/dist
+INFO decentral_chat_server: Python converter binary: .../.venv/Scripts/python.exe
+INFO decentral_chat_server: Converter probe loaded: 375 routes
+INFO decentral_chat_server: Listening on http://0.0.0.0:8080
 ```
 
-### 3. Open in browser
+Open **`http://localhost:8080`** in your browser (or visit `/api` for the route manifest and `/health` for health status).
 
-Visit **`http://localhost:8080`** in any modern browser.
-
-> **Mobile**: The app is fully responsive — access it from the same network on your phone.
+For live frontend HMR during development, run `npm run dev` in `frontend/` (proxies `/api` and `/health` to `http://127.0.0.1:8080`).
 
 ---
 
-## 🌐 API Overview
+## API Overview
 
-| Method | Endpoint                           | Description                      |
-|--------|------------------------------------|----------------------------------|
-| POST   | `/api/auth/register`               | Register new user                |
-| POST   | `/api/auth/login`                  | Login (username/email/phone)     |
-| POST   | `/api/auth/google`                 | Google Sign-In                   |
-| GET    | `/api/chats`                       | List user chats                  |
-| POST   | `/api/chats`                       | Create chat (direct or group)    |
-| GET    | `/api/chats/{id}/messages`         | Get messages with pagination     |
-| POST   | `/api/chats/{id}/messages`         | Send message (HTTP)              |
-| POST   | `/api/upload/file`                 | Upload file                      |
-| POST   | `/api/upload/voice`                | Upload voice message             |
-| POST   | `/api/calls/initiate`              | Initiate voice/video call        |
-| POST   | `/api/files/convert`               | Convert file format              |
-| GET    | `/health`                          | Health check                     |
-| WS     | `/api/ws`                          | WebSocket (realtime)             |
-
-Full endpoint list: **`http://localhost:8080/api`**
-
----
-
-## 🧪 File Conversion
-
-The server supports **100+ format conversions**:
-
-| Category   | Source Formats                        | Target Formats                                      |
-|------------|---------------------------------------|-----------------------------------------------------|
-| **Image**  | jpg, png, webp, gif, bmp, tiff, ico  | jpg, png, webp, gif, bmp, tiff, ico, pdf           |
-| **Audio**  | mp3, wav, ogg, aac, flac, m4a, opus  | mp3, wav, ogg, aac, flac, m4a, wma, opus           |
-| **Video**  | mp4, avi, mov, webm, mkv, flv, wmv   | mp4, avi, webm, mkv, mov, gif, mp3, wav            |
-| **Doc**    | pdf, docx, txt, html, md, rtf        | pdf, docx, txt, html, md, rtf, pptx, xlsx, csv     |
-
-**Quality tiers:**
-- **With LibreOffice + pdf2docx** — Full formatting, images, and layout preserved
-- **Without** — Text-only fallback (embedded in code)
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Register user (returns JWT + refresh token) |
+| POST | `/api/auth/login` | Login via username, email, or phone |
+| POST | `/api/auth/refresh` | Rotate refresh token (with grace window) |
+| POST | `/api/auth/google` | Google Sign-In OAuth verification |
+| GET/POST | `/api/chats` | List user chats or create direct/group chat |
+| GET/POST | `/api/chats/{id}/messages` | Fetch paginated messages or send message |
+| POST/DELETE | `/api/chats/{id}/blocked` | Manage per-group member blocking |
+| POST | `/api/upload/file` | Upload encrypted or validated media file |
+| POST | `/api/files/media-urls` | Issue signed `?mt=` HMAC media URLs |
+| GET | `/api/files/capabilities` | Advertised 375-route converter capabilities |
+| POST/GET | `/api/files/jobs` | Queue & poll async v2 file conversions |
+| POST/GET | `/api/files/batch` | Batch convert up to 20 files into a single ZIP |
+| POST | `/api/calls/initiate` | Start 1:1 WebRTC call (`group/initiate` for groups) |
+| GET | `/health` | Health check (`status`, `firebase`, `redis`) |
+| WS | `/api/ws` | Real-time messaging, presence, typing & WebRTC signaling |
 
 ---
 
-## 🏗️ Project Structure
+## Project Structure
 
-```
+```text
 Decentral_Chat/
 ├── backend/
-│   ├── server.py                    # Compatibility shim → app/ package
-│   ├── run.py                       # Entrypoint: python run.py
-│   ├── app/                         # Modular backend package
-│   │   ├── main.py                  # App entrypoint / runner
-│   │   ├── server.py                # DecentralChatServer orchestrator
-│   │   ├── globals.py               # Shared state namespace (g.*)
-│   │   ├── core/                    # config, security, redis, firebase, middleware
-│   │   ├── auth/ users/ contacts/ chats/ messages/ files/ calls/ ws/ admin/ static/ sync/
-│   ├── requirements.txt             # Python dependencies
-│   ├── requirements-converter.txt   # Conversion-specific deps
-│   ├── CONVERSION_SETUP.md          # Detailed conversion guide
-│   ├── check_conversion_setup.py    # Conversion setup checker
-│   ├── test_converter.py            # Converter test suite
-│   ├── .env                         # Environment variables
-│   ├── firebase-config.json         # Firebase credentials
-│   └── test_conversions/            # Converter test artifacts
+│   ├── Cargo.toml                   # Rust server crate manifest (v0.3.0)
+│   ├── src/
+│   │   ├── main.rs                  # Axum router, startup preload, server lifecycle
+│   │   ├── config.rs                # Environment, converter limits, directory resolution
+│   │   ├── store.rs                 # Async Redis store with in-memory TTL fallback
+│   │   ├── firestore.rs             # Firestore v1 REST client & background sync
+│   │   ├── security.rs              # JWT, ?mt= media HMAC tokens, magic-byte & CSRF guards
+│   │   ├── state.rs                 # Shared AppState & WebSocket broadcast hub
+│   │   └── routes/                  # auth, users, contacts, chats, messages, files, calls, ws, converter, static_admin
+│   ├── converter_py/                # Standalone Python converter CLI invoked by Rust
+│   └── requirements-converter.txt   # Python converter dependencies
 ├── frontend/
-│   └── index.html                   # Single-page frontend app
-├── uploads/                         # File upload directory
-│   ├── images/
-│   ├── videos/
-│   ├── audio/
-│   ├── documents/
-│   ├── archives/
-│   ├── voices/
-│   ├── avatars/
-│   └── thumbnails/
-├── test_conversions/                # Generated test files
-├── docs/                            # Documentation screenshots
-│   ├── login.png
-│   ├── register.png
-│   ├── chat_empty.png
-│   └── api_docs.png
-├── README.md
-└── .gitignore
+│   ├── package.json                 # React 18 + Vite 5 manifest (v0.3.0)
+│   ├── vite.config.js               # Dev proxy & production build config
+│   ├── index.html                   # SPA root entry
+│   ├── public/                      # Static icons
+│   └── src/
+│       ├── App.jsx                  # Root React layout & controller mount
+│       ├── components/              # AuthScreen, EncryptionSplash, NavRail, Sidebar, ChatArea, CallOverlay, Modals, Icon, SvgSprite
+│       ├── data/                    # Emoji dataset
+│       ├── runtime/                 # E2EE CryptoEngine, WebRTC, WebSockets, UI controller
+│       └── styles/                  # Midnight Glass design tokens & responsive CSS
+├── testing/                         # 18 automated test scripts + isolated Rust harness
+├── docs/                            # Live application screenshots
+├── RELEASE_NOTES.md                 # Changelog (v0.3.0 & prior releases)
+└── README.md
 ```
 
 ---
 
-## 🛠️ Development
+## Running Tests
 
-### Type checking
+Ensure `frontend/dist/` (`npm run build`) and `backend/target/release/` (`cargo build --release`) are built, then run any script in `testing/` or execute all 18 tests together:
 
 ```bash
-cd backend
-python -m pyright server.py
-```
-
-### Test file conversion
-
-```bash
-cd backend
-python test_converter.py
-```
-
-### Check conversion setup
-
-```bash
-cd backend
-python check_conversion_setup.py
+python testing/check_frontend_syntax.py
+python testing/check_frontend_batch_ui.py
+python testing/check_server_imports.py
+python testing/test_security_regressions.py
+python testing/test_v2_api.py
+python testing/test_phase5b_batch_api.py
+python testing/test_encrypted_upload.py
+python testing/test_chat_member_blocking.py
+python testing/test_attachment_backfill.py
+python testing/test_converter_health.py
 ```
 
 ---
 
-## ⚠️ Notes
+## Acknowledgements
 
-- **Redis persistence**: For production, enable AOF + RDB in `redis.conf`:
-  ```
-  appendonly yes
-  appendfilename 'appendonly.aof'
-  save 900 1
-  save 300 10
-  save 60 10000
-  ```
-- **Uploads folder** (`uploads/`) is gitignored — data stays local.
-- **File conversion** degrades gracefully: without LibreOffice, conversions fall back to text-only modes.
-
----
-
-## 🙏 Thanks & Regards
-
-Built with ❤️ by **DraculaHub786**.
-
-- **Firebase** for authentication and Firestore database
-- **Redis** for real-time caching power
-- **WebRTC** for peer-to-peer communication
-- **OpenRelay** for free TURN relay servers
-- **The open-source community** for Pillow, PyPDF2, python-docx, and all other libraries that make this project possible
-
----
-
-⭐ **Star this repo** if you found it useful!
-
-📬 **Contributions, issues, and feature requests are welcome.**
+Built by **DraculaHub786** with Rust (`axum`/`tokio`), React + Vite, Firebase Firestore, Redis, WebRTC, OpenRelay, FFmpeg, LibreOffice, and Pillow.
