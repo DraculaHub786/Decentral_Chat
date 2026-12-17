@@ -2592,6 +2592,10 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                 if (messages.length > 0) {
                     window.messagesOffset += messages.length;
 
+                    // Older pages need signed media URLs just as much as the
+                    // first page; otherwise private images fail on scroll-back.
+                    await hydrateMediaUrls(messages).catch(() => false);
+
                     const elements = messages.map(m => createMessageElement(m));
                     container.prepend(...elements);
 
@@ -2659,6 +2663,34 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                 return false;
             }
         }
+
+        function showImageUnavailable(img) {
+            if (!img || !img.parentElement) return;
+            img.parentElement.innerHTML = '<div style="padding:10px;background:rgba(229, 72, 77,0.1);border-radius:8px;color:#F0787C;text-align:center">❌ Image not available</div>';
+        }
+
+        // A signed URL can expire while a conversation stays open. Retry once
+        // with a fresh token instead of permanently replacing the image.
+        async function retrySignedImage(img) {
+            const rawUrl = img?.dataset?.rawUrl;
+            if (!img || !rawUrl || img.dataset.retried === '1') {
+                showImageUnavailable(img);
+                return;
+            }
+            img.dataset.retried = '1';
+            const thumbUrl = img.dataset.rawThumb || '';
+            // The cached URL is the one that just failed; force a fresh token.
+            MEDIA_URL_CACHE.delete(rawUrl);
+            if (thumbUrl) MEDIA_URL_CACHE.delete(thumbUrl);
+            await hydrateMediaUrls([{ attachments: [{ url: rawUrl, thumbnail_url: thumbUrl }] }]).catch(() => false);
+            const fresh = mediaUrlFor(rawUrl);
+            if (fresh && fresh !== rawUrl && img.isConnected) {
+                img.src = fresh.startsWith('http') ? fresh : `${window.location.origin}${fresh}`;
+            } else {
+                showImageUnavailable(img);
+            }
+        }
+        window.retrySignedImage = retrySignedImage;
 
         function renderMessages(messages) {
             const container = document.getElementById('messagesContainer');
@@ -2775,9 +2807,11 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                                 decoding="async"
                                 data-url="${escapeHtml(imageUrl)}"
                                 data-filename="${escapeHtml(att.filename || 'Image')}"
+                                data-raw-url="${escapeHtml(att.url || '')}"
+                                data-raw-thumb="${escapeHtml(att.thumbnail_url || '')}"
                                 onclick="openImageViewer(this.dataset.url, this.dataset.filename)"
                                 style="cursor:pointer;max-width:300px;max-height:300px;border-radius:8px;"
-                                onerror="this.parentElement.innerHTML='<div style=\\'padding:10px;background:rgba(229, 72, 77,0.1);border-radius:8px;color:#F0787C;text-align:center\\'>❌ Image not available</div>'"
+                                onerror="retrySignedImage(this)"
                             >
                             </div>
                         `;
@@ -2958,6 +2992,11 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                     container.innerHTML = '';
                 }
 
+                // Attachments require short-lived signed URLs. The first paint
+                // uses raw upload paths which the browser cannot authenticate,
+                // so hydrate first; on failure still render so text/files show.
+                await hydrateMediaUrls([messageObj]).catch(() => false);
+
                 // Create message element WITH reply info
                 const newMessage = createMessageElement(messageObj);
                 container.appendChild(newMessage);
@@ -3132,6 +3171,13 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                 console.warn('Backend load formats failed, using local conversion fallback:', error);
             }
             return LOCAL_CONVERSION_MAP[cleanExt] || [];
+        }
+
+        function chooseConversionTarget(formats, preferred) {
+            const available = Array.isArray(formats) ? formats : [];
+            const wanted = String(preferred || '').toLowerCase().replace(/^\./, '');
+            if (wanted && available.includes(wanted)) return wanted;
+            return available.length ? available[0] : '';
         }
 
         function handleFormatSelection() {
@@ -3617,6 +3663,14 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                     && selectedFiles.length <= BATCH_MAX_FILES;
                 batchBtn.style.display = canBatch ? 'flex' : 'none';
                 batchBtn.disabled = true;
+            }
+
+            // Auto-detect an acceptable target. A caller-provided preference
+            // wins only when the registry says it is actually supported.
+            const autoTarget = chooseConversionTarget(formats, window.preferredConversionTarget);
+            if (autoTarget) {
+                targetSelect.value = autoTarget;
+                handleFormatSelection();
             }
         }
 
@@ -4381,7 +4435,9 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                     const response = await fetch(API_URL + '/upload/file', {
                         method: 'POST',
                         headers: {
-                            'Authorization': `Bearer ${authToken}`
+                            'Authorization': `Bearer ${authToken}`,
+                            // Ciphertext must skip magic-byte validation server-side.
+                            'X-File-Encrypted': _fileEncrypted ? '1' : '0'
                         },
                         body: formData
                     });
@@ -11757,8 +11813,8 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
 
         // Auto-add buttons when new messages arrive
         const originalHandleNewMessage = handleNewMessage;
-        handleNewMessage = function (data) {
-            originalHandleNewMessage(data);
+        handleNewMessage = async function (data) {
+            await originalHandleNewMessage(data);
 
             // Wait for DOM to update, then add buttons
             setTimeout(() => {

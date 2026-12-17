@@ -38,6 +38,34 @@ except ImportError:
     markdown = None
 
 logger = logging.getLogger(__name__)
+
+
+def _iter_docx_blocks(doc):
+    """Yield paragraphs and tables in their real document order."""
+    body = doc.element.body
+    for child in body.iterchildren():
+        tag = child.tag.rsplit('}', 1)[-1]
+        if tag == 'p':
+            yield ''.join(node.text or '' for node in child.iter() if node.tag.rsplit('}', 1)[-1] == 't')
+        elif tag == 'tbl':
+            for table in doc.tables:
+                if table._tbl is child:
+                    yield table
+                    break
+
+
+def _docx_table_to_html(table) -> str:
+    """Render a DOCX table as an HTML table instead of discarding it."""
+    parts = ['<table border="1">']
+    for row in table.rows:
+        parts.append('<tr>')
+        for cell in row.cells:
+            parts.append(f'<td>{cell.text}</td>')
+        parts.append('</tr>')
+    parts.append('</table>')
+    return ''.join(parts)
+
+
 def convert_document_format(input_path, output_path, source_ext, target_ext):
     """Convert document formats - supports all major document types"""
     try:
@@ -130,17 +158,31 @@ def convert_document_format(input_path, output_path, source_ext, target_ext):
 
         elif source_ext in ['docx', 'doc'] and target_ext in ['txt', 'md', 'html', 'rtf']:
             doc = Document(input_path)
-            text = '\n\n'.join([p.text for p in doc.paragraphs if p.text.strip()])
             
             if target_ext == 'html':
                 html_text = '<html><body>'
-                for p in doc.paragraphs:
-                    if p.text.strip():
-                        html_text += f'<p>{p.text}</p>'
+                for block in _iter_docx_blocks(doc):
+                    if isinstance(block, str):
+                        if block.strip():
+                            html_text += f'<p>{block}</p>'
+                    else:
+                        html_text += _docx_table_to_html(block)
                 html_text += '</body></html>'
                 text = html_text
-            elif target_ext == 'rtf':
-                text = r"{\rtf1\ansi\deff0 {\fonttbl {\f0 Times New Roman;}}\f0\fs24 " + text.replace('\n', r'\par ') + "}"
+            else:
+                # Preserve table cells; using only doc.paragraphs silently
+                # dropped every table from the document.
+                lines = []
+                for block in _iter_docx_blocks(doc):
+                    if isinstance(block, str):
+                        if block.strip():
+                            lines.append(block)
+                    else:
+                        for row in block.rows:
+                            lines.append('\t'.join(cell.text for cell in row.cells))
+                text = '\n\n'.join(lines)
+                if target_ext == 'rtf':
+                    text = r"{\rtf1\ansi\deff0 {\fonttbl {\f0 Times New Roman;}}\f0\fs24 " + text.replace('\n', r'\par ') + "}"
             
             with open(output_path, 'w', encoding='utf-8') as f:
                 f.write(text)
@@ -602,4 +644,3 @@ def convert_document_format(input_path, output_path, source_ext, target_ext):
             raise
         logger.error(f"❌ Document conversion failed: {str(e)}")
         raise Exception(f"Document conversion failed: {str(e)}")
-

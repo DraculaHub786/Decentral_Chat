@@ -139,12 +139,22 @@ async def create_job_handler(request: web.Request) -> web.Response:
 
     if received is None:
         return web.json_response({"error": "No file provided"}, status=400)
-    if not target_ext:
-        return web.json_response({"error": "target is required"}, status=400)
     if len(received) > settings.CONVERTER_LIMITS_MAX_BYTES:
         return error_response("E_TOO_LARGE")
 
     source_ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+
+    # Auto-detect an acceptable conversion when the caller asks for "auto" or
+    # omits the target. Explicit targets are still validated against the
+    # registry, so the frontend can never invent an unsupported conversion.
+    if not target_ext or target_ext == "auto":
+        target_ext = routes_table.resolve_target(source_ext) or ""
+        if not target_ext:
+            return error_response(
+                "E_UNSUPPORTED",
+                f"No conversion is available for {source_ext.upper() or 'this file'}.",
+            )
+
     route = routes_table.lookup(source_ext, target_ext)
     if route is None:
         declared = routes_table.lookup_unavailable(source_ext, target_ext)

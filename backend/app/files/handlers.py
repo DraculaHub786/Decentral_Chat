@@ -43,6 +43,11 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 
+def _is_truthy(value: str) -> bool:
+    """Parse a header flag such as '1', 'true', 'yes'."""
+    return str(value or '').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
 # ---------------------------------------------------------------------------
 # Helper Functions (defined before request handlers for clean resolution)
 # ---------------------------------------------------------------------------
@@ -241,15 +246,19 @@ async def upload_file(request: web.Request) -> web.Response:
             logger.error(f"❌ File missing after save: {file_path}")
             return web.json_response({"error": "File save failed"}, status=500)
 
-        # Magic byte validation
-        if not _validate_file_magic(file_path, ext):
+        # E2E-encrypted attachments are ciphertext: the server cannot and must
+        # not inspect them. The client marks them with X-File-Encrypted.
+        is_encrypted = _is_truthy(request.headers.get('X-File-Encrypted', ''))
+        if is_encrypted:
+            logger.info(f"🔒 Encrypted attachment stored without content inspection: {filename}")
+        elif not _validate_file_magic(file_path, ext):
             file_path.unlink(missing_ok=True)
             logger.warning(f"❌ File rejected by magic byte check: {filename} (ext={ext})")
             return web.json_response({"error": "File content does not match its extension"}, status=400)
 
-        # Thumbnail generation (only for images)
+        # Thumbnails are only possible for plaintext images.
         thumbnail_url = None
-        if file_type == 'image':
+        if file_type == 'image' and not is_encrypted:
             thumbnail_url = await generate_thumbnail(file_path, file_id, ext)
 
         # Relative URL for client
@@ -265,6 +274,7 @@ async def upload_file(request: web.Request) -> web.Response:
             "size": str(size),
             "path": str(file_path.absolute()),
             "url": file_url,
+            "encrypted": "true" if is_encrypted else "false",
             "uploaded_at": datetime.datetime.now(datetime.UTC).isoformat()
         }
 
@@ -297,6 +307,7 @@ async def upload_file(request: web.Request) -> web.Response:
                 "type": file_type,
                 "size": size,
                 "url": file_url,
+                "encrypted": is_encrypted,
                 "thumbnail_url": thumbnail_url
             }
         })

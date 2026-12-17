@@ -173,6 +173,21 @@ def supported_targets(source_ext: str) -> List[str]:
     return sorted({r.dst for r in _ROUTES if r.src == src and r.available})
 
 
+def resolve_target(source_ext: str, requested_target: str = "") -> Optional[str]:
+    """Pick a usable target for ``source_ext``.
+
+    A requested target wins only when it maps to an available route. Empty or
+    unsupported requests fall back to the first available target, which is what
+    lets the client auto-detect a conversion instead of failing on a stale UI
+    selection.
+    """
+    targets = supported_targets(source_ext)
+    wanted = normalize_ext(requested_target)
+    if wanted and wanted in targets:
+        return wanted
+    return targets[0] if targets else None
+
+
 def supported_sources() -> List[str]:
     return sorted({r.src for r in _ROUTES if r.available})
 

@@ -25,8 +25,21 @@ MEDIA_TOKEN_QUERY_PARAM = "mt"
 
 
 def normalise_media_name(name: str) -> str:
-    """Canonical form of an upload path, used for both signing and checking."""
-    return name.replace("\\", "/").strip("/")
+    """Canonical upload-relative path, e.g. ``images/abc.jpg``.
+
+    Accept both the URL form used by the frontend (``/api/uploads/images/x``)
+    and the route-relative form seen by the server (``images/x``). Without this
+    conversion hydration looked for ``uploads/api/uploads/images/x`` on disk
+    and silently returned no signed URL, which surfaced as "Image not
+    available" for every private attachment.
+    """
+    clean = str(name or "").replace("\\", "/").strip()
+    clean = clean.split("?", 1)[0].split("#", 1)[0]
+    for prefix in ("/api/uploads/", "api/uploads/"):
+        if clean.startswith(prefix):
+            clean = clean[len(prefix):]
+            break
+    return clean.strip("/")
 
 
 def _b64encode(raw: bytes) -> str:
