@@ -37,6 +37,14 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 
+def _active_sheet(wb):
+    """Return the active openpyxl worksheet or fail explicitly if missing."""
+    sheet = wb.active
+    if sheet is None:
+        raise RuntimeError("Workbook has no active worksheet")
+    return sheet
+
+
 def _iter_docx_blocks(doc):
     """Yield paragraphs and tables in their real document order."""
     body = doc.element.body
@@ -331,7 +339,7 @@ def convert_document_format(input_path, output_path, source_ext, target_ext):
                 raise Exception("Source markdown file is empty")
             
             if target_ext == 'html':
-                if HAS_MARKDOWN:
+                if HAS_MARKDOWN and markdown is not None:
                     logger.info("🔄 Using markdown library for MD→HTML conversion")
                     html_body = markdown.markdown(md_content, extensions=['extra', 'codehilite'])
                     html = f"<html><head><meta charset='utf-8'></head><body>{html_body}</body></html>"
@@ -374,7 +382,7 @@ def convert_document_format(input_path, output_path, source_ext, target_ext):
         # Excel/CSV conversions
         elif source_ext in ['xlsx', 'xls'] and target_ext == 'csv':
             wb = openpyxl.load_workbook(input_path)
-            sheet = wb.active
+            sheet = _active_sheet(wb)
             with open(output_path, 'w', encoding='utf-8', newline='') as f:
                 import csv
                 writer = csv.writer(f)
@@ -385,7 +393,7 @@ def convert_document_format(input_path, output_path, source_ext, target_ext):
         elif source_ext == 'csv' and target_ext in ['xlsx', 'txt']:
             if target_ext == 'xlsx':
                 wb = openpyxl.Workbook()
-                sheet = wb.active
+                sheet = _active_sheet(wb)
                 with open(input_path, 'r', encoding='utf-8') as f:
                     import csv
                     reader = csv.reader(f)
@@ -553,7 +561,7 @@ def convert_document_format(input_path, output_path, source_ext, target_ext):
         # Excel conversions
         elif source_ext in ['xlsx', 'xls'] and target_ext in ['csv', 'txt', 'html', 'pdf']:
             wb = openpyxl.load_workbook(input_path)
-            sheet = wb.active
+            sheet = _active_sheet(wb)
             
             if target_ext == 'csv':
                 with open(output_path, 'w', encoding='utf-8', newline='') as f:
@@ -598,7 +606,7 @@ def convert_document_format(input_path, output_path, source_ext, target_ext):
         elif source_ext == 'csv' and target_ext in ['xlsx', 'txt', 'html', 'pdf']:
             if target_ext == 'xlsx':
                 wb = openpyxl.Workbook()
-                sheet = wb.active
+                sheet = _active_sheet(wb)
                 with open(input_path, 'r', encoding='utf-8') as f:
                     import csv
                     reader = csv.reader(f)

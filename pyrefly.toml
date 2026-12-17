@@ -1,6 +1,6 @@
 project-includes = [
-    "backend",
-    "backend/app",
+    "backend/converter_py",
+    "testing",
 ]
 project-excludes = [
     "**/node_modules",
@@ -12,7 +12,6 @@ search-path = [
     ".venv/Lib/site-packages",
     "backend",
     "./backend",
-    "app",
     ".",
 ]
 python-platform = "win32"
@@ -20,5 +19,5 @@ python-version = "3.11.0"
 infer-with-first-use = false
 
 [errors]
-missing-import = "warning"
-missing-source = "warning"
+missing-import = "warn"
+missing-source = "warn"
