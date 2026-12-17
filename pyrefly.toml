@@ -9,13 +9,10 @@ project-excludes = [
     ".venv",
 ]
 search-path = [
-    ".venv/Lib/site-packages",
     "backend",
-    "./backend",
     ".",
 ]
-python-platform = "win32"
-python-version = "3.11.0"
+python-interpreter-path = ".venv/Scripts/python.exe"
 infer-with-first-use = false
 
 [errors]
