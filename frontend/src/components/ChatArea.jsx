@@ -111,11 +111,11 @@ export function ChatArea() {
                   <option value="">Select format</option>
                 </select>
               </div>
-              <button id="convertFileBtn" className="convert-file-btn" onClick={() => window.convertSelectedFile?.()} disabled>
+              <button type="button" id="convertFileBtn" className="convert-file-btn" onClick={() => window.convertSelectedFile?.()}>
                 <span id="convertBtnText">Convert</span>
                 <span id="convertBtnSpinner" className="loading" style={{ display: 'none' }} />
               </button>
-              <button id="convertAllBtn" className="convert-file-btn convert-all-btn" onClick={() => window.convertAllSelectedFiles?.()} style={{ display: 'none' }} disabled>
+              <button type="button" id="convertAllBtn" className="convert-file-btn convert-all-btn" onClick={() => window.convertAllSelectedFiles?.()} style={{ display: 'none' }}>
                 <span id="convertAllBtnText">Convert all files</span>
                 <span id="convertAllBtnSpinner" className="loading" style={{ display: 'none' }} />
               </button>

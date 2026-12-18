@@ -11,6 +11,14 @@ export function mountLegacyApp() {
     const _onDomReady = (fn) => {
         if (typeof fn === 'function') _readyQueue.push(fn);
     };
+    const _onWindowLoad = (fn) => {
+        if (typeof fn !== 'function') return;
+        if (document.readyState === 'complete') {
+            _readyQueue.push(fn);
+        } else {
+            window.addEventListener('load', fn);
+        }
+    };
 
 const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}><use href="#i-${n}"/></svg>`;window.uiIcon=uiIcon;
         function detectAPIURL() {
@@ -408,6 +416,13 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
         let contacts = [];
         let typingTimeout = null;
         let selectedFiles = [];
+        try {
+            Object.defineProperty(window, 'selectedFiles', {
+                get: () => selectedFiles,
+                set: (v) => { selectedFiles = Array.isArray(v) ? v : []; },
+                configurable: true,
+            });
+        } catch (_) {}
         let isRecording = false;
         let mediaRecorder = null;
         let audioChunks = [];
@@ -1482,7 +1497,7 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                     break;
 
                 case 'group_call_answer':
-                    handleGroupCallAnswer(data.from_user, data.answer);
+                    handleGroupCallAnswer(data.from_user, data.signal_data || data.answer);
                     break;
 
                 case 'group_call_ice':
@@ -1939,7 +1954,7 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
             // Show appropriate label for non-text message types
             if (messageType === 'voice' || messageType === 'audio') {
                 return '🎵 Audio';
-            } else if (messageType === 'file') {
+            } else if (messageType === 'file' || messageType === 'document' || messageType === 'archive') {
                 return '📎 File';
             } else if (messageType === 'image') {
                 return '📷 Image';
@@ -2372,8 +2387,8 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                     const data = await response.json();
 
                     // Get call buttons
-                    const audioCallBtn = document.querySelector('[onclick="initiateCall(\'audio\')"]');
-                    const videoCallBtn = document.querySelector('[onclick="initiateCall(\'video\')"]');
+                    const audioCallBtn = document.getElementById('audioCallBtn');
+                    const videoCallBtn = document.getElementById('videoCallBtn');
 
                     if (data.i_blocked_them || data.they_blocked_me) {
                         // Disable messaging
@@ -2438,16 +2453,16 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
 
             if (chat.type === 'group') {
                 // Show group call buttons, hide individual call buttons
-                if (groupAudioBtn) groupAudioBtn.style.display = 'flex';
-                if (groupVideoBtn) groupVideoBtn.style.display = 'flex';
+                if (groupAudioBtn) groupAudioBtn.style.display = 'inline-grid';
+                if (groupVideoBtn) groupVideoBtn.style.display = 'inline-grid';
                 if (audioCallBtn) audioCallBtn.style.display = 'none';
                 if (videoCallBtn) videoCallBtn.style.display = 'none';
             } else {
                 // Show individual call buttons, hide group call buttons
                 if (groupAudioBtn) groupAudioBtn.style.display = 'none';
                 if (groupVideoBtn) groupVideoBtn.style.display = 'none';
-                if (audioCallBtn) audioCallBtn.style.display = 'flex';
-                if (videoCallBtn) videoCallBtn.style.display = 'flex';
+                if (audioCallBtn) audioCallBtn.style.display = 'inline-grid';
+                if (videoCallBtn) videoCallBtn.style.display = 'inline-grid';
             }
         }
         // ========== Group Chats ==========
@@ -4322,7 +4337,7 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                         <img src="${dataUrl}" alt="${escapeHtml(file.name)}" 
                             style="width: 100%; height: 100%; object-fit: cover;">
                         <button class="file-preview-remove" data-filename="${escapeHtml(file.name)}" onclick="event.stopPropagation(); removeFilePreview(this.dataset.filename)">✕</button>
-                        <div class="file-preview-convert-badge ${file.__tier ? 'converted' : ''}" data-filename="${escapeHtml(file.name)}" onclick="event.stopPropagation(); showConversionPanel(window.selectedFiles?.find(f => f.name === this.dataset.filename) || file)" title="${file.__tierLabel || 'Convert this image'}">
+                        <div class="file-preview-convert-badge ${file.__tier ? 'converted' : ''}" data-filename="${escapeHtml(file.name)}" onclick="event.stopPropagation(); showConversionPanel(window.selectedFiles?.find(f => f.name === this.dataset.filename))" title="${file.__tierLabel || 'Convert this image'}">
                             ${file.__tier ? '🔁 ' + escapeHtml(file.__tierLabel || 'CONVERTED') : '🔄 CONVERT'}
                         </div>
                     `;
@@ -4334,7 +4349,7 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                 previewItem.innerHTML = `
                     <div style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 38px;">🎥</div>
                     <button class="file-preview-remove" data-filename="${escapeHtml(file.name)}" onclick="event.stopPropagation(); removeFilePreview(this.dataset.filename)">✕</button>
-                    <div class="file-preview-convert-badge ${file.__tier ? 'converted' : ''}" data-filename="${escapeHtml(file.name)}" onclick="event.stopPropagation(); showConversionPanel(window.selectedFiles?.find(f => f.name === this.dataset.filename) || file)" title="${file.__tierLabel || 'Convert this video'}">
+                    <div class="file-preview-convert-badge ${file.__tier ? 'converted' : ''}" data-filename="${escapeHtml(file.name)}" onclick="event.stopPropagation(); showConversionPanel(window.selectedFiles?.find(f => f.name === this.dataset.filename))" title="${file.__tierLabel || 'Convert this video'}">
                         ${file.__tier ? '🔁 ' + escapeHtml(file.__tierLabel || 'CONVERTED') : '🔄 CONVERT'}
                     </div>
                 `;
@@ -4371,7 +4386,7 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                 <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 4px; box-sizing: border-box;">
                     <div style="font-size: 32px; line-height: 1; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.35));">${icon}</div>
                     <div style="font-size: 10px; color: var(--text-primary, #EDE9E2); margin-top: 3px; text-align: center; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600;">${escapeHtml(displayName)}</div>
-                    <div class="file-preview-convert-badge ${isConverted ? 'converted' : ''}" data-filename="${escapeHtml(file.name)}" onclick="event.stopPropagation(); showConversionPanel(window.selectedFiles?.find(f => f.name === this.dataset.filename) || file)" title="${file.__tierLabel || 'Convert this file'}">
+                    <div class="file-preview-convert-badge ${isConverted ? 'converted' : ''}" data-filename="${escapeHtml(file.name)}" onclick="event.stopPropagation(); showConversionPanel(window.selectedFiles?.find(f => f.name === this.dataset.filename))" title="${file.__tierLabel || 'Convert this file'}">
                         ${isConverted ? '🔁 ' + escapeHtml(file.__tierLabel || 'CONVERTED') : '🔄 CONVERT'}
                     </div>
                 </div>
@@ -4849,6 +4864,13 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
 
             console.log('📞 === CALL INITIATION (WITH BLOCKING CHECK) ===');
 
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                const msg = 'Microphone/camera access requires HTTPS or localhost. Open DecentralChat over HTTPS to place calls from this device.';
+                if (typeof showToast === 'function') showToast(msg, 'error');
+                else alert(msg);
+                return;
+            }
+
             if (!recipientId) {
                 console.error('❌ No recipient found');
                 alert('Cannot determine recipient');
@@ -4899,7 +4921,17 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
 
                 // Update ICE servers if provided
                 if (data.ice_servers && data.ice_servers.length > 0) {
-                    rtcConfig.iceServers = data.ice_servers;
+                    if (!rtcConfig) {
+                        rtcConfig = {
+                            iceServers: data.ice_servers,
+                            iceCandidatePoolSize: 10,
+                            bundlePolicy: 'max-bundle',
+                            rtcpMuxPolicy: 'require',
+                            iceTransportPolicy: 'all'
+                        };
+                    } else {
+                        rtcConfig.iceServers = data.ice_servers;
+                    }
                     console.log('✅ Using', data.ice_servers.length, 'ICE servers from backend');
                 }
 
@@ -4935,7 +4967,8 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                     const localVideo = document.getElementById('localVideo');
                     localVideo.style.display = 'block';
                     localVideo.srcObject = localStream;
-                    document.getElementById('videoToggleBtn').style.display = 'block';
+                    const _vw = document.getElementById('videoToggleWrap');
+                    if (_vw) _vw.style.display = 'flex';
                 }
 
                 // Create peer connection
@@ -5057,7 +5090,7 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                     console.log('🎉 ICE Gathering Complete:', candidateCount);
 
                     if (candidateCount.relay === 0) {
-                        console.error('⚠️ NO RELAY CANDIDATES! Cross-network may fail!');
+                        console.warn('⚠️ NO RELAY CANDIDATES! Cross-network may fail!');
                         showWarning('Warning: No TURN relay found. Calls may not work across different networks.');
                     }
                 }
@@ -5256,6 +5289,9 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                     }
                 }
 
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Microphone/camera access requires HTTPS or localhost.');
+                }
                 // Get media
                 console.log('🎤 Getting media...');
                 const constraints = {
@@ -5481,7 +5517,7 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
 
                 const videoBtn = document.getElementById('videoToggleBtn');
                 if (videoTrack.enabled) {
-                    videoBtn.textContent = '📹';
+                    videoBtn.innerHTML = uiIcon('video');
                     videoBtn.classList.remove('active');
                     if (isGroupCall) {
                         document.getElementById('groupLocalVideo').style.display = 'block';
@@ -5489,7 +5525,7 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                         document.getElementById('localVideo').style.display = 'block';
                     }
                 } else {
-                    videoBtn.textContent = '🚫';
+                    videoBtn.innerHTML = uiIcon('video');
                     videoBtn.classList.add('active');
                     if (isGroupCall) {
                         document.getElementById('groupLocalVideo').style.display = 'none';
@@ -6120,7 +6156,14 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
                     }
 
                     if (peerConnection.signalingState === 'have-local-offer') {
-                        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.signal_data));
+                        if (currentCall && currentCall._answerApplied) return;
+                        if (currentCall) currentCall._answerApplied = true;
+                        try {
+                            await peerConnection.setRemoteDescription(new RTCSessionDescription(data.signal_data));
+                        } catch (sdpErr) {
+                            if (currentCall) currentCall._answerApplied = false;
+                            throw sdpErr;
+                        }
                         console.log('✅ Remote description set from answer');
 
                         // Process buffered candidates
@@ -9522,8 +9565,8 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
             }
         }
 
-        // Main page load event - SINGLE VERSION (no duplicates)
-        window.addEventListener('load', async () => {
+        // Main page load event - runs immediately via _readyQueue if already loaded
+        _onWindowLoad(async () => {
             console.log('🚀 Page loaded, initializing services...');
 
             // Fetch fresh TURN credentials
@@ -10667,7 +10710,7 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
         };
 
         // Add buttons to existing messages on page load
-        window.addEventListener('load', () => {
+        _onWindowLoad(() => {
             setTimeout(() => {
                 addDownloadButtonsToMedia();
             }, 1000);
@@ -11699,6 +11742,13 @@ const uiIcon=(n,s)=>`<svg class="i"${s?` style="width:${s}px;height:${s}px"`:''}
     window.LOCAL_CONVERSION_MAP = LOCAL_CONVERSION_MAP;
     // Bridge dynamic state accessors used by inline handlers / theme switches
     Object.defineProperty(window, 'currentTheme', { get: () => currentTheme, configurable: true });
+
+    // Disable action buttons imperatively on mount instead of via JSX `disabled`
+    // prop so React 18 synthetic onClick stays active once DOM code enables them.
+    for (const id of ['convertFileBtn', 'convertAllBtn', 'forwardButton']) {
+        const el = document.getElementById(id);
+        if (el) el.disabled = true;
+    }
 
     // Run queued DOMContentLoaded initializers now that React has rendered the DOM
     for (const fn of _readyQueue) {

@@ -380,7 +380,7 @@ export function Modals() {
               <span id="forwardSelectedCountText">0 chats selected</span>
             </div>
             <div id="forwardChatsList" className="user-list" style={{ flex: 1, overflowY: 'auto', maxHeight: 380, marginBottom: 16, padding: 0 }} />
-            <button className="btn-primary" onClick={() => window.confirmForward?.()} id="forwardButton" disabled style={{ width: '100%', opacity: 0.5 }}>
+            <button type="button" className="btn-primary" onClick={() => window.confirmForward?.()} id="forwardButton" style={{ width: '100%', opacity: 0.5 }}>
               <span id="forwardButtonText"><Icon name="fwd" /> Forward</span>
               <span id="forwardButtonLoading" style={{ display: 'none' }}>Forwarding...</span>
             </button>

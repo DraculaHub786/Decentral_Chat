@@ -5,9 +5,12 @@ import os
 import sys
 from pathlib import Path
 
-_BACKEND_DIR = Path(__file__).resolve().parent.parent
-if str(_BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(_BACKEND_DIR))
+_THIS_DIR = str(Path(__file__).resolve().parent)
+_BACKEND_DIR = str(Path(__file__).resolve().parent.parent)
+# Prevent converter_py/queue.py from shadowing Python stdlib `queue` when invoked as a script.
+sys.path = [p for p in sys.path if os.path.abspath(p or ".") != os.path.abspath(_THIS_DIR)]
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
 
 from converter_py import dispatch, jobs, registry, routes_table, settings, workspace  # noqa: E402
 

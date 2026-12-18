@@ -86,9 +86,13 @@ pub async fn get_chats(State(state): State<Arc<AppState>>, headers: HeaderMap) -
         }
 
         let last_ids = state.store.lrange(&format!("chat_messages:{chat_id}"), 0, 0).await;
-        let mut last_message = String::new();
-        let mut last_message_time: Option<String> = None;
-        let mut last_message_type = "text".to_string();
+        let mut last_message = chat.get("last_message").cloned().unwrap_or_default();
+        let mut last_message_time: Option<String> = chat.get("last_message_time").cloned().filter(|s| !s.is_empty());
+        let mut last_message_type = chat
+            .get("last_message_type")
+            .cloned()
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "text".to_string());
         if let Some(mid) = last_ids.first() {
             let msg = state.store.hgetall(&format!("message:{mid}")).await;
             if !msg.is_empty() {
