@@ -1,0 +1,1279 @@
+{
+  "started_at": "2026-12-17T16:09:56.0442766Z",
+  "finished_at": "2026-12-17T16:12:08.1612989Z",
+  "duration_ms": 132117,
+  "mode": "lite",
+  "engines": {
+    "gitleaks": "embedded",
+    "osv": "embedded",
+    "resilience": "native",
+    "semgrep": "external"
+  },
+  "discovery": {
+    "repo_path": "C:\\Users\\afjal\\Documents\\Mini-Projects\\Decentral_Chat",
+    "languages": [
+      "javascript",
+      "rust",
+      "typescript",
+      "python"
+    ],
+    "manifests": [
+      "frontend/package.json",
+      ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "backend/Cargo.toml"
+    ],
+    "lockfiles": [
+      "backend/Cargo.lock",
+      "frontend/package-lock.json"
+    ],
+    "iac_files": [],
+    "entry_points": [],
+    "has_git": true,
+    "total_files": 600
+  },
+  "findings": [
+    {
+      "id": "SENT-d6583c9ca73a",
+      "source": "gitleaks",
+      "engine": "embedded",
+      "category": "secret",
+      "rule": "private-key",
+      "severity": "critical",
+      "cwe": "CWE-312",
+      "file": "backend/target/debug/deps/libpem-8c193f0ef0782135.rlib",
+      "line_start": 108,
+      "line_end": 108,
+      "message": "Identified unencrypted Private Key header (Redacted: ---*************************---)",
+      "snippet": "---*************************---",
+      "owasp": "A07:2021-Identification and Authentication Failures",
+      "exposed": false,
+      "risk_score": 53.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Rotation Checklist for Generic Credential:\n1. Immediately REVOKE and rotate the exposed credential with the issuing provider\n2. Replace hardcoded literal in backend/target/debug/deps/libpem-8c193f0ef0782135.rlib with an environment variable reference or Secret Vault\n3. Add backend/target/debug/deps/libpem-8c193f0ef0782135.rlib to .gitignore\n4. Install pre-commit hook: `sentinel install-hooks`",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:40.9977512Z",
+      "fingerprint": "7579344171187a90caa77acf",
+      "sources": [
+        "gitleaks"
+      ]
+    },
+    {
+      "id": "SENT-9f8eb8672cce",
+      "source": "gitleaks",
+      "engine": "embedded",
+      "category": "secret",
+      "rule": "private-key",
+      "severity": "critical",
+      "cwe": "CWE-312",
+      "file": "backend/target/debug/deps/libpem-8c193f0ef0782135.rmeta",
+      "line_start": 102,
+      "line_end": 102,
+      "message": "Identified unencrypted Private Key header (Redacted: ---*************************---)",
+      "snippet": "---*************************---",
+      "owasp": "A07:2021-Identification and Authentication Failures",
+      "exposed": false,
+      "risk_score": 53.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Rotation Checklist for Generic Credential:\n1. Immediately REVOKE and rotate the exposed credential with the issuing provider\n2. Replace hardcoded literal in backend/target/debug/deps/libpem-8c193f0ef0782135.rmeta with an environment variable reference or Secret Vault\n3. Add backend/target/debug/deps/libpem-8c193f0ef0782135.rmeta to .gitignore\n4. Install pre-commit hook: `sentinel install-hooks`",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:41.2162005Z",
+      "fingerprint": "4b035195faa2f118ee505be0",
+      "sources": [
+        "gitleaks"
+      ]
+    },
+    {
+      "id": "SENT-1f5e07c5c726",
+      "source": "gitleaks",
+      "engine": "embedded",
+      "category": "secret",
+      "rule": "private-key",
+      "severity": "critical",
+      "cwe": "CWE-312",
+      "file": "backend/target/debug/deps/libpem-b218e3f8a89163bc.rmeta",
+      "line_start": 67,
+      "line_end": 67,
+      "message": "Identified unencrypted Private Key header (Redacted: ---*************************---)",
+      "snippet": "---*************************---",
+      "owasp": "A07:2021-Identification and Authentication Failures",
+      "exposed": false,
+      "risk_score": 53.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Rotation Checklist for Generic Credential:\n1. Immediately REVOKE and rotate the exposed credential with the issuing provider\n2. Replace hardcoded literal in backend/target/debug/deps/libpem-b218e3f8a89163bc.rmeta with an environment variable reference or Secret Vault\n3. Add backend/target/debug/deps/libpem-b218e3f8a89163bc.rmeta to .gitignore\n4. Install pre-commit hook: `sentinel install-hooks`",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:41.2240398Z",
+      "fingerprint": "af0fbbd994df5b4c79c6f272",
+      "sources": [
+        "gitleaks"
+      ]
+    },
+    {
+      "id": "SENT-1251e73634fb",
+      "source": "gitleaks",
+      "engine": "embedded",
+      "category": "secret",
+      "rule": "private-key",
+      "severity": "critical",
+      "cwe": "CWE-312",
+      "file": "backend/target/release/deps/libpem-2e48d870495d8cc4.rlib",
+      "line_start": 137,
+      "line_end": 137,
+      "message": "Identified unencrypted Private Key header (Redacted: ---*************************---)",
+      "snippet": "---*************************---",
+      "owasp": "A07:2021-Identification and Authentication Failures",
+      "exposed": false,
+      "risk_score": 53.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Rotation Checklist for Generic Credential:\n1. Immediately REVOKE and rotate the exposed credential with the issuing provider\n2. Replace hardcoded literal in backend/target/release/deps/libpem-2e48d870495d8cc4.rlib with an environment variable reference or Secret Vault\n3. Add backend/target/release/deps/libpem-2e48d870495d8cc4.rlib to .gitignore\n4. Install pre-commit hook: `sentinel install-hooks`",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:11:48.4269806Z",
+      "fingerprint": "68ef118d4991ec485ceb345a",
+      "sources": [
+        "gitleaks"
+      ]
+    },
+    {
+      "id": "SENT-e7c018fbaa54",
+      "source": "gitleaks",
+      "engine": "embedded",
+      "category": "secret",
+      "rule": "private-key",
+      "severity": "critical",
+      "cwe": "CWE-312",
+      "file": "backend/target/release/deps/libpem-2e48d870495d8cc4.rmeta",
+      "line_start": 132,
+      "line_end": 132,
+      "message": "Identified unencrypted Private Key header (Redacted: ---*************************---)",
+      "snippet": "---*************************---",
+      "owasp": "A07:2021-Identification and Authentication Failures",
+      "exposed": false,
+      "risk_score": 53.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Rotation Checklist for Generic Credential:\n1. Immediately REVOKE and rotate the exposed credential with the issuing provider\n2. Replace hardcoded literal in backend/target/release/deps/libpem-2e48d870495d8cc4.rmeta with an environment variable reference or Secret Vault\n3. Add backend/target/release/deps/libpem-2e48d870495d8cc4.rmeta to .gitignore\n4. Install pre-commit hook: `sentinel install-hooks`",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:11:48.4634543Z",
+      "fingerprint": "b8be2ac5ed34f446bdc2de14",
+      "sources": [
+        "gitleaks"
+      ]
+    },
+    {
+      "id": "SENT-75970d3feb56",
+      "source": "semgrep",
+      "engine": "external",
+      "category": "sast",
+      "rule": "javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket",
+      "severity": "high",
+      "cwe": "[CWE-319: Cleartext Transmission of Sensitive Information]",
+      "file": "backend/src/routes/static_admin.rs",
+      "line_start": 91,
+      "line_end": 91,
+      "message": "Insecure WebSocket Detected. WebSocket Secure (wss) should be used for all WebSocket connections.",
+      "owasp": "[A03:2017 - Sensitive Data Exposure A02:2021 - Cryptographic Failures A04:2025 - Cryptographic Failures]",
+      "exposed": false,
+      "risk_score": 29.8,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Remediate code flaw identified by rule javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket ([CWE-319: Cleartext Transmission of Sensitive Information])",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:38.1971804Z",
+      "fingerprint": "d7bcb431894b9aa9df19a907",
+      "sources": [
+        "semgrep"
+      ]
+    },
+    {
+      "id": "SENT-f7c8e60ff9c9",
+      "source": "semgrep",
+      "engine": "external",
+      "category": "sast",
+      "rule": "org-js-raw-innerhtml-xss",
+      "severity": "high",
+      "cwe": "CWE-79",
+      "file": "frontend/src/runtime/legacyController.js",
+      "line_start": 60,
+      "line_end": 60,
+      "message": "Assigning untrusted data directly to innerHTML, outerHTML, or document.write causes DOM Cross-Site Scripting (XSS). Use textContent or safe DOM APIs.",
+      "owasp": "A03:2021-Injection",
+      "exposed": false,
+      "risk_score": 29.8,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Remediate code flaw identified by rule org-js-raw-innerhtml-xss (CWE-79)",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:38.1971804Z",
+      "fingerprint": "7ba934cfee664df2751efb1e",
+      "sources": [
+        "semgrep"
+      ]
+    },
+    {
+      "id": "SENT-1a83aa5426c9",
+      "source": "semgrep",
+      "engine": "external",
+      "category": "sast",
+      "rule": "org-js-code-injection-eval",
+      "severity": "high",
+      "cwe": "CWE-94",
+      "file": "frontend/src/runtime/legacyController.js",
+      "line_start": 191,
+      "line_end": 200,
+      "message": "Dynamic code evaluation using eval() or Function() allows remote code execution (RCE).",
+      "owasp": "A03:2021-Injection",
+      "exposed": false,
+      "risk_score": 29.8,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Remediate code flaw identified by rule org-js-code-injection-eval (CWE-94)",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:38.1971804Z",
+      "fingerprint": "1e80370e094f508acd109a60",
+      "sources": [
+        "semgrep"
+      ]
+    },
+    {
+      "id": "SENT-76ef57be7245",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 1,
+      "line_end": 1,
+      "message": "Python package \"aiohttp\" is unpinned (\"aiohttp\u003e=3.13.5\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "f62ea494df96ab14fbb61d77",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-ba4a94d3024e",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 2,
+      "line_end": 2,
+      "message": "Python package \"aiohttp-cors\" is unpinned (\"aiohttp-cors\u003e=0.8.1\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "bebd872a18e6ab3d4b35115d",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-8d8844341b0b",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 3,
+      "line_end": 3,
+      "message": "Python package \"aiohttp-session\" is unpinned (\"aiohttp-session\u003e=2.12.1\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "1c9e54c28abc4fcf3e2a059f",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-830e452a3854",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 4,
+      "line_end": 4,
+      "message": "Python package \"python-dotenv\" is unpinned (\"python-dotenv\u003e=1.0.1\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "d20cb17d6cc3f46de9571db7",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-80b2d3abdd45",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 5,
+      "line_end": 5,
+      "message": "Python package \"PyJWT\" is unpinned (\"PyJWT\u003e=2.12.1\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "b6e6ac863f264a1e17277326",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-ef846ffb7b79",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 6,
+      "line_end": 6,
+      "message": "Python package \"bcrypt\" is unpinned (\"bcrypt\u003e=5.0.0\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "8c9620fea7cdd7d1e2cd0f6c",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-240f23cc860e",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 7,
+      "line_end": 7,
+      "message": "Python package \"firebase-admin\" is unpinned (\"firebase-admin\u003e=7.4.0\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "6fa43fad297414f1c299909a",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-9f030ce81fa3",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 8,
+      "line_end": 8,
+      "message": "Python package \"redis\" is unpinned (\"redis\u003e=5.0.8\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "7cf5e1e9284baeb5d56c62fc",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-f27721919f85",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 9,
+      "line_end": 9,
+      "message": "Python package \"cryptography\" is unpinned (\"cryptography\u003e=47.0.0\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "8b12bdc98a187d28fae4f20b",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-f96b58cdd8dc",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 10,
+      "line_end": 10,
+      "message": "Python package \"Pillow\" is unpinned (\"Pillow\u003e=12.2.0\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "0495e82504182064e36e0ee1",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-c4be9f37b5b5",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 11,
+      "line_end": 11,
+      "message": "Python package \"PyPDF2\" is unpinned (\"PyPDF2\u003e=3.0.1\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "efa6ba77e15dabd64e453d35",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-d1ce033c65d7",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 12,
+      "line_end": 12,
+      "message": "Python package \"python-docx\" is unpinned (\"python-docx\u003e=1.1.2\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "bc3898056c475844173c33aa",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-f00a1e1339ed",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 13,
+      "line_end": 13,
+      "message": "Python package \"python-pptx\" is unpinned (\"python-pptx\u003e=1.0.2\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "caf623e1223ecc005c66a734",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-ca5c62727917",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 14,
+      "line_end": 14,
+      "message": "Python package \"openpyxl\" is unpinned (\"openpyxl\u003e=3.1.5\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "69762a8ddf4ae921266cc09b",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-8805de2413ea",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 15,
+      "line_end": 15,
+      "message": "Python package \"pdf2docx\" is unpinned (\"pdf2docx\u003e=0.5.13\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "5da6faea5d63ca9b22965c68",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-a8b5199d75d7",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 16,
+      "line_end": 16,
+      "message": "Python package \"beautifulsoup4\" is unpinned (\"beautifulsoup4\u003e=4.14.3\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "9474dbb4573c7c03f6525e37",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-bb60ccfaf9ce",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 17,
+      "line_end": 17,
+      "message": "Python package \"markdown\" is unpinned (\"markdown\u003e=3.10.2\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "4c3066c4c3db13fb4e2ecf9e",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-0d1b98843d24",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 18,
+      "line_end": 18,
+      "message": "Python package \"docx2pdf\" is unpinned (\"docx2pdf\u003e=0.1.8\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "c101924312dda5f4360ab34c",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-dfd85f63671b",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 19,
+      "line_end": 19,
+      "message": "Python package \"lxml\" is unpinned (\"lxml\u003e=6.1.0\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "904646e3bee36d2dee9c21e4",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-00344144d0aa",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 20,
+      "line_end": 20,
+      "message": "Python package \"google-auth\" is unpinned (\"google-auth\u003e=2.50.0\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "3dcd12aec6687044f9570aeb",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-bf3dd17e5e11",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 21,
+      "line_end": 21,
+      "message": "Python package \"google-auth-oauthlib\" is unpinned (\"google-auth-oauthlib\u003e=1.3.1\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "a7f55be83b0c551c6510e626",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-794f1970b7ef",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 22,
+      "line_end": 22,
+      "message": "Python package \"google-api-python-client\" is unpinned (\"google-api-python-client\u003e=2.195.0\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "c6eb4c90583eb7ada7270a82",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-8c37c8d8967e",
+      "source": "osv",
+      "engine": "embedded",
+      "category": "sca",
+      "rule": "SUPPLY-CHAIN-UNPINNED",
+      "severity": "medium",
+      "cwe": "CWE-1104",
+      "file": ".kilo/worktrees/spiny-frigate/backend/requirements.txt",
+      "line_start": 23,
+      "line_end": 23,
+      "message": "Python package \"twilio\" is unpinned (\"twilio\u003e=9.10.5\"); pin to an exact version using ==",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "dependency-bump",
+        "description": "Upgrade dependency referenced in .kilo/worktrees/spiny-frigate/backend/requirements.txt ()",
+        "confidence": "medium"
+      },
+      "first_seen": "2026-12-17T16:09:57.1898537Z",
+      "fingerprint": "329c74dff241b3ddeb4df4ef",
+      "sources": [
+        "osv"
+      ]
+    },
+    {
+      "id": "SENT-123a2fcc97e2",
+      "source": "resilience",
+      "engine": "native",
+      "category": "resilience",
+      "rule": "resilience-unbounded-regex-redos",
+      "severity": "medium",
+      "cwe": "CWE-1333",
+      "cvss": 6.5,
+      "file": ".venv/Lib/site-packages/pip/_internal/exceptions.py",
+      "line_start": 30,
+      "line_end": 30,
+      "message": "Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers",
+      "snippet": "return re.match(r\"^[a-z]+(-[a-z]+)*$\", s) is not None",
+      "owasp": "A04:2021-Insecure Design",
+      "exposed": false,
+      "risk_score": 33.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Configure bounded limits to prevent denial-of-service / resource exhaustion: Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers.\nWrap request body with io.LimitReader(r.Body, 10\u003c\u003c20) and configure ReadTimeout/WriteTimeout.",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:01.0849365Z",
+      "fingerprint": "37d0b4c317fdc270f9e5d8d0",
+      "sources": [
+        "resilience"
+      ]
+    },
+    {
+      "id": "SENT-b7bd6b6253c7",
+      "source": "resilience",
+      "engine": "native",
+      "category": "resilience",
+      "rule": "resilience-unbounded-regex-redos",
+      "severity": "medium",
+      "cwe": "CWE-1333",
+      "cvss": 6.5,
+      "file": ".venv/Lib/site-packages/pkg_resources/__init__.py",
+      "line_start": 2420,
+      "line_end": 2420,
+      "message": "Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers",
+      "snippet": "MODULE = re.compile(r\"\\w+(\\.\\w+)*$\").match",
+      "owasp": "A04:2021-Insecure Design",
+      "exposed": false,
+      "risk_score": 33.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Configure bounded limits to prevent denial-of-service / resource exhaustion: Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers.\nWrap request body with io.LimitReader(r.Body, 10\u003c\u003c20) and configure ReadTimeout/WriteTimeout.",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:02.6162428Z",
+      "fingerprint": "47952b731514c08382ff1500",
+      "sources": [
+        "resilience"
+      ]
+    },
+    {
+      "id": "SENT-ab81b9ecb299",
+      "source": "resilience",
+      "engine": "native",
+      "category": "resilience",
+      "rule": "resilience-unbounded-regex-redos",
+      "severity": "medium",
+      "cwe": "CWE-1333",
+      "cvss": 6.5,
+      "file": ".venv/Lib/site-packages/setuptools/_distutils/command/build_ext.py",
+      "line_start": 32,
+      "line_end": 32,
+      "message": "Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers",
+      "snippet": "extension_name_re = re.compile(r'^[a-zA-Z_][a-zA-Z_0-9]*(\\.[a-zA-Z_][a-zA-Z_0-9]*)*$')",
+      "owasp": "A04:2021-Insecure Design",
+      "exposed": false,
+      "risk_score": 33.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Configure bounded limits to prevent denial-of-service / resource exhaustion: Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers.\nWrap request body with io.LimitReader(r.Body, 10\u003c\u003c20) and configure ReadTimeout/WriteTimeout.",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:03.2485453Z",
+      "fingerprint": "f405a36459e6f9adac01b55e",
+      "sources": [
+        "resilience"
+      ]
+    },
+    {
+      "id": "SENT-a15ea75618ca",
+      "source": "resilience",
+      "engine": "native",
+      "category": "resilience",
+      "rule": "resilience-unbounded-regex-redos",
+      "severity": "medium",
+      "cwe": "CWE-1333",
+      "cvss": 6.5,
+      "file": ".venv/Lib/site-packages/setuptools/_distutils/versionpredicate.py",
+      "line_start": 8,
+      "line_end": 8,
+      "message": "Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers",
+      "snippet": "re_validPackage = re.compile(r\"(?i)^\\s*([a-z_]\\w*(?:\\.[a-z_]\\w*)*)(.*)\", re.ASCII)",
+      "owasp": "A04:2021-Insecure Design",
+      "exposed": false,
+      "risk_score": 33.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Configure bounded limits to prevent denial-of-service / resource exhaustion: Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers.\nWrap request body with io.LimitReader(r.Body, 10\u003c\u003c20) and configure ReadTimeout/WriteTimeout.",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:03.5345359Z",
+      "fingerprint": "cf63488922e7f18ae69c7911",
+      "sources": [
+        "resilience"
+      ]
+    },
+    {
+      "id": "SENT-a06460b317bf",
+      "source": "resilience",
+      "engine": "native",
+      "category": "resilience",
+      "rule": "resilience-unbounded-regex-redos",
+      "severity": "medium",
+      "cwe": "CWE-1333",
+      "cvss": 6.5,
+      "file": ".venv/Lib/site-packages/setuptools/_distutils/versionpredicate.py",
+      "line_start": 165,
+      "line_end": 165,
+      "message": "Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers",
+      "snippet": "r\"([a-zA-Z_]\\w*(?:\\.[a-zA-Z_]\\w*)*)(?:\\s*\\(\\s*([^)\\s]+)\\s*\\))?$\", re.ASCII",
+      "owasp": "A04:2021-Insecure Design",
+      "exposed": false,
+      "risk_score": 33.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Configure bounded limits to prevent denial-of-service / resource exhaustion: Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers.\nWrap request body with io.LimitReader(r.Body, 10\u003c\u003c20) and configure ReadTimeout/WriteTimeout.",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:03.5345359Z",
+      "fingerprint": "b6db42ab7ed0dbe0caa31132",
+      "sources": [
+        "resilience"
+      ]
+    },
+    {
+      "id": "SENT-e3a0341bf9f0",
+      "source": "resilience",
+      "engine": "native",
+      "category": "resilience",
+      "rule": "resilience-unbounded-regex-redos",
+      "severity": "medium",
+      "cwe": "CWE-1333",
+      "cvss": 6.5,
+      "file": ".venv/Lib/site-packages/setuptools/config/_validate_pyproject/formats.py",
+      "line_start": 17,
+      "line_end": 17,
+      "message": "Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers",
+      "snippet": "(?P\u003crelease\u003e[0-9]+(?:\\.[0-9]+)*)                  # release segment",
+      "owasp": "A04:2021-Insecure Design",
+      "exposed": false,
+      "risk_score": 33.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Configure bounded limits to prevent denial-of-service / resource exhaustion: Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers.\nWrap request body with io.LimitReader(r.Body, 10\u003c\u003c20) and configure ReadTimeout/WriteTimeout.",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:03.9970929Z",
+      "fingerprint": "35c7dce4fe74c74e91964e75",
+      "sources": [
+        "resilience"
+      ]
+    },
+    {
+      "id": "SENT-a538420c5072",
+      "source": "resilience",
+      "engine": "native",
+      "category": "resilience",
+      "rule": "resilience-unbounded-regex-redos",
+      "severity": "medium",
+      "cwe": "CWE-1333",
+      "cvss": 6.5,
+      "file": ".venv/Lib/site-packages/setuptools/config/_validate_pyproject/formats.py",
+      "line_start": 41,
+      "line_end": 41,
+      "message": "Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers",
+      "snippet": "(?:\\+(?P\u003clocal\u003e[a-z0-9]+(?:[-_\\.][a-z0-9]+)*))?       # local version",
+      "owasp": "A04:2021-Insecure Design",
+      "exposed": false,
+      "risk_score": 33.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Configure bounded limits to prevent denial-of-service / resource exhaustion: Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers.\nWrap request body with io.LimitReader(r.Body, 10\u003c\u003c20) and configure ReadTimeout/WriteTimeout.",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:03.9970929Z",
+      "fingerprint": "640f5d2c05c4d5345a5c0166",
+      "sources": [
+        "resilience"
+      ]
+    },
+    {
+      "id": "SENT-18c12c716adf",
+      "source": "resilience",
+      "engine": "native",
+      "category": "resilience",
+      "rule": "resilience-unbounded-regex-redos",
+      "severity": "medium",
+      "cwe": "CWE-1333",
+      "cvss": 6.5,
+      "file": ".venv/Lib/site-packages/setuptools/config/_validate_pyproject/formats.py",
+      "line_start": 212,
+      "line_end": 212,
+      "message": "Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers",
+      "snippet": "ENTRYPOINT_GROUP_PATTERN = r\"\\w+(\\.\\w+)*\"",
+      "owasp": "A04:2021-Insecure Design",
+      "exposed": false,
+      "risk_score": 33.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Configure bounded limits to prevent denial-of-service / resource exhaustion: Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers.\nWrap request body with io.LimitReader(r.Body, 10\u003c\u003c20) and configure ReadTimeout/WriteTimeout.",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:03.9970929Z",
+      "fingerprint": "62e2869ec602d8a776afd88a",
+      "sources": [
+        "resilience"
+      ]
+    },
+    {
+      "id": "SENT-52be657c7dbe",
+      "source": "resilience",
+      "engine": "native",
+      "category": "resilience",
+      "rule": "resilience-unbounded-regex-redos",
+      "severity": "medium",
+      "cwe": "CWE-1333",
+      "cvss": 6.5,
+      "file": ".venv/Lib/site-packages/setuptools/dist.py",
+      "line_start": 377,
+      "line_end": 377,
+      "message": "Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers",
+      "snippet": "if not re.match(r'\\w+(\\.\\w+)*', pkgname):",
+      "owasp": "A04:2021-Insecure Design",
+      "exposed": false,
+      "risk_score": 33.3,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Configure bounded limits to prevent denial-of-service / resource exhaustion: Potentially vulnerable catastrophic backtracking regex pattern detected with nested quantifiers.\nWrap request body with io.LimitReader(r.Body, 10\u003c\u003c20) and configure ReadTimeout/WriteTimeout.",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:04.0500134Z",
+      "fingerprint": "187f000855a1cfb741b38a5c",
+      "sources": [
+        "resilience"
+      ]
+    },
+    {
+      "id": "SENT-46d9f847ca93",
+      "source": "semgrep",
+      "engine": "external",
+      "category": "sast",
+      "rule": "python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected",
+      "severity": "medium",
+      "cwe": "[CWE-939: Improper Authorization in Handler for Custom URL Scheme]",
+      "file": "backend/test_all_features.py",
+      "line_start": 12,
+      "line_end": 12,
+      "message": "Detected a dynamic value being used with urllib. urllib supports 'file://' schemes, so a dynamic value controlled by a malicious actor may allow them to read arbitrary files. Audit uses of urllib calls to ensure user data cannot control the URLs, or consider using the 'requests' library instead.",
+      "owasp": "A01:2017 - Injection",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Remediate code flaw identified by rule python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected ([CWE-939: Improper Authorization in Handler for Custom URL Scheme])",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:38.1971804Z",
+      "fingerprint": "3f3be469a1f0fd0a2d723d82",
+      "sources": [
+        "semgrep"
+      ]
+    },
+    {
+      "id": "SENT-dd26a3707c2f",
+      "source": "semgrep",
+      "engine": "external",
+      "category": "sast",
+      "rule": "html.security.audit.missing-integrity.missing-integrity",
+      "severity": "medium",
+      "cwe": "[CWE-353: Missing Support for Integrity Check]",
+      "file": "frontend/index.html",
+      "line_start": 12,
+      "line_end": 12,
+      "message": "This tag is missing an 'integrity' subresource integrity attribute. The 'integrity' attribute allows for the browser to verify that externally hosted files (for example from a CDN) are delivered without unexpected manipulation. Without this attribute, if an attacker can modify the externally hosted resource, this could lead to XSS and other types of attacks. To prevent this, include the base64-encoded cryptographic hash of the resource (file) you’re telling the browser to fetch in the 'integrity' attribute for all externally hosted files.",
+      "owasp": "[A08:2021 - Software and Data Integrity Failures A08:2025 - Software or Data Integrity Failures]",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Enable strict TLS certificate validation (enforce certificate and hostname checks).",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:38.1971804Z",
+      "fingerprint": "94fc23649c0a0134190a3256",
+      "sources": [
+        "semgrep"
+      ]
+    },
+    {
+      "id": "SENT-8d4fbfe45e76",
+      "source": "semgrep",
+      "engine": "external",
+      "category": "sast",
+      "rule": "org-supplychain-npm-wildcard-dependency",
+      "severity": "medium",
+      "cwe": "CWE-1357",
+      "file": "frontend/package-lock.json",
+      "line_start": 1122,
+      "line_end": 1122,
+      "message": "Package dependency uses wildcard '*' or 'latest' instead of pinned or bounded semver range.",
+      "owasp": "A08:2021-Software and Data Integrity Failures",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Remediate code flaw identified by rule org-supplychain-npm-wildcard-dependency (CWE-1357)",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:38.1971804Z",
+      "fingerprint": "0c63cb397f3ed0681381cc07",
+      "sources": [
+        "semgrep"
+      ]
+    },
+    {
+      "id": "SENT-9905dec0082f",
+      "source": "resilience",
+      "engine": "native",
+      "category": "resilience",
+      "rule": "missing-rate-limiter",
+      "severity": "medium",
+      "cwe": "CWE-770",
+      "cvss": 5.3,
+      "file": "server",
+      "line_start": 1,
+      "line_end": 1,
+      "message": "HTTP service endpoints detected without visible rate-limiting middleware (e.g. tollbooth, express-rate-limit, slowapi)",
+      "snippet": "rate-limiter: (missing)",
+      "owasp": "A04:2021-Insecure Design",
+      "exposed": false,
+      "risk_score": 29.2,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Configure bounded limits to prevent denial-of-service / resource exhaustion: HTTP service endpoints detected without visible rate-limiting middleware (e.g. tollbooth, express-rate-limit, slowapi).\nWrap request body with io.LimitReader(r.Body, 10\u003c\u003c20) and configure ReadTimeout/WriteTimeout.",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:34.5705435Z",
+      "fingerprint": "3ddc977120bdf8aa22d7c61e",
+      "sources": [
+        "resilience"
+      ]
+    },
+    {
+      "id": "SENT-dfd428f5ffba",
+      "source": "semgrep",
+      "engine": "external",
+      "category": "sast",
+      "rule": "python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected",
+      "severity": "medium",
+      "cwe": "[CWE-939: Improper Authorization in Handler for Custom URL Scheme]",
+      "file": "testing/_rust_harness.py",
+      "line_start": 78,
+      "line_end": 78,
+      "message": "Detected a dynamic value being used with urllib. urllib supports 'file://' schemes, so a dynamic value controlled by a malicious actor may allow them to read arbitrary files. Audit uses of urllib calls to ensure user data cannot control the URLs, or consider using the 'requests' library instead.",
+      "owasp": "A01:2017 - Injection",
+      "exposed": false,
+      "risk_score": 18.7,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Remediate code flaw identified by rule python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected ([CWE-939: Improper Authorization in Handler for Custom URL Scheme])",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:38.3246778Z",
+      "fingerprint": "7e4542c8780c46e0bcdfac30",
+      "sources": [
+        "semgrep"
+      ]
+    },
+    {
+      "id": "SENT-dc2b9ae357d5",
+      "source": "semgrep",
+      "engine": "external",
+      "category": "sast",
+      "rule": "javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring",
+      "severity": "low",
+      "cwe": "[CWE-134: Use of Externally-Controlled Format String]",
+      "file": "frontend/src/runtime/legacyController.js",
+      "line_start": 4425,
+      "line_end": 4425,
+      "message": "Detected string concatenation with a non-literal variable in a util.format / console.log function. If an attacker injects a format specifier in the string, it will forge the log message. Try to use constant values for the format string.",
+      "owasp": "[A01:2021 - Broken Access Control A01:2025 - Broken Access Control]",
+      "exposed": false,
+      "risk_score": 10.2,
+      "fix_suggestion": {
+        "kind": "code-patch",
+        "description": "Remediate code flaw identified by rule javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring ([CWE-134: Use of Externally-Controlled Format String])",
+        "confidence": "high"
+      },
+      "first_seen": "2026-12-17T16:10:38.2412367Z",
+      "fingerprint": "d943741918cc677f8b80b9e0",
+      "sources": [
+        "semgrep"
+      ]
+    }
+  ],
+  "warnings": [
+    "osv: embedded advisory list has 7 entries; install osv-scanner for full coverage"
+  ],
+  "summary": {
+    "total": 46,
+    "critical": 5,
+    "high": 3,
+    "medium": 37,
+    "low": 1,
+    "info": 0
+  },
+  "coverage": [
+    {
+      "category": "sast",
+      "engine": "external",
+      "status": "ran"
+    },
+    {
+      "category": "sca",
+      "engine": "embedded",
+      "status": "ran"
+    },
+    {
+      "category": "secret",
+      "engine": "embedded",
+      "status": "ran"
+    },
+    {
+      "category": "iac",
+      "engine": "none",
+      "status": "not-applicable",
+      "detail": "no matching source files or target declared"
+    },
+    {
+      "category": "dast",
+      "engine": "none",
+      "status": "not-applicable",
+      "detail": "no matching source files or target declared"
+    },
+    {
+      "category": "resilience",
+      "engine": "native",
+      "status": "ran"
+    }
+  ]
+}

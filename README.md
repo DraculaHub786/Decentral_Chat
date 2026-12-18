@@ -120,7 +120,7 @@ Place your Firebase service account JSON at `backend/firebase-config.json` (opti
 ```bash
 cd backend
 cargo build --release
-cargo run --release
+cargo run --release (Usage/production command)
 ```
 
 Expected startup log:
